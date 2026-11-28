@@ -5,27 +5,25 @@
 > entirely in the browser: no account, no backend, no analytics, no model downloads. Every
 > component is labelled either _Simulation_ or _Real algorithm_. Version 0.1 contains **no
 > language model and no production tokenizer**. This is an educational product, not a research
-> tool. Status: stage 4 of 7 (the lab interface works; lessons and the landing page are not built yet).
+> tool. Status: stage 5 of 7 (lab, Turkish layer, two lessons and a concept map work; the landing page is not built yet).
 
 RAG sistemlerini bileşenlerine ayırıp içine bakmayı sağlayan, Türkçe odaklı, tamamen tarayıcıda
 çalışan, hesap ve kurulum gerektirmeyen etkileşimli bir eğitim laboratuvarı.
 
 Bu bir araştırma aracı değil, bir **eğitim ürünüdür**.
 
-> **Durum:** Aşama 4 (laboratuvar arayüzü). Uygulama kabuğu, örnek kaynaklar, değerlendirme
-> seti, testli çekirdek bileşenler, pipeline ile hata teşhisi ve bunları gösteren laboratuvar
-> (boru hattı görünümü, kanıt paneli, yan yana deney, dışa aktarma, paylaşım bağlantısı) hazır.
-> Dersler, kavram haritası ve Türkçe katmanı henüz yok; arayüzde “hazırlanıyor” olarak işaretli ve
-> tıklanamıyorlar.
+> **Durum:** Aşama 5 (Türkçe katmanı ve dersler). Laboratuvar (boru hattı, kanıt paneli, yan
+> yana deney, dışa aktarma, paylaşım bağlantısı), Türkçe katmanı, iki ders ve etkileşimli kavram
+> haritası hazır. Tanıtım (landing) sayfası henüz yok; `#/` doğrudan öğrenme alanına açılır.
 
 ## v0.1’de olmayanlar
 
 - **Gerçek bir dil modeli yok.** Yanıt üretilmez; laboratuvar getirme (retrieval) aşamasını
   inceler.
-- **Üretim tokenizer’ı yok.** Çekirdekteki tokenizer’lar (kelime, karakter, küçük BPE),
-  algoritmaların küçük bir örnek metin üzerinde çalışan eğitim amaçlı uygulamalarıdır ve
-  “Simülasyon” olarak etiketlenir. Arayüzde henüz gösterilmezler; Türkçe katmanı sayfasıyla
-  (Aşama 5) gelecekler. Boru hattındaki belirteçleme, BM25’in kendi sözcük analizidir.
+- **Üretim tokenizer’ı yok.** Tokenizer’lar (kelime, karakter, küçük BPE), algoritmaların
+  uygulamadaki üç örnek belge üzerinde eğitilen eğitim amaçlı uygulamalarıdır ve “Simülasyon”
+  olarak etiketlenir. Türkçe katmanında ve tokenizer dersinde gösterilirler; getirimde
+  kullanılmazlar. Boru hattındaki belirteçleme, BM25’in kendi sözcük analizidir.
 
 ## Dürüstlük ilkeleri
 
@@ -43,8 +41,10 @@ Bu bir araştırma aracı değil, bir **eğitim ürünüdür**.
 
 - Hesap, sunucu, analitik, izleyici ya da dış servis çağrısı yoktur.
 - Yazı tipleri uygulamayla birlikte paketlenir; Google Fonts gibi bir CDN kullanılmaz.
-- Tema tercihi ve (ileride) ders ilerlemesi yalnızca tarayıcının `localStorage` alanında tutulur.
-  Tarayıcı verileri silindiğinde bunlar da silinir.
+- Tema tercihi (`mercek:v1:theme`) ve ders ilerlemesi (`mercek:v1:progress`: tamamlanan dersler
+  ve doğru cevaplanan alıştırmalar) yalnızca tarayıcının `localStorage` alanında tutulur. Arayüz
+  bunu menüde ve her dersin ilerleme bölümünde söyler; ilerleme oradan sıfırlanabilir. Tarayıcı
+  yazmaya izin vermezse ilerleme o ziyaret boyunca çalışır ve arayüz kaybolacağını yazar.
 - Laboratuvar ayarları hiçbir yerde saklanmaz; yalnızca adres çubuğundaki bağlantıda durur.
 - Dışa aktarılan JSON ve Markdown dosyaları tarayıcıda oluşturulur ve doğrudan indirilir.
 
@@ -84,8 +84,10 @@ src/
     evaluators/ Recall@k, MRR, nDCG@k
     pipeline/   yapılandırma, alaka değerlendirmesi, hata teşhisi, trace
   data/       örnek kaynaklar, değerlendirme seti, ayrıştırma ve doğrulama
-  lab/        laboratuvar: URL durumu, önbellek, karşılaştırma, dışa aktarma (saf, testli)
-    ui/         boru hattı ve yan yana deney sayfaları, aşama görünümleri, kaynak görüntüleyici
+  lab/        laboratuvar: URL durumu, önbellek, karşılaştırma, dışa aktarma, Türkçe katmanı hesapları
+    ui/         boru hattı, yan yana deney ve Türkçe katmanı sayfaları, aşama görünümleri
+  learn/      ders ilerlemesi, kavram haritası verisi, hesaplanan alıştırma cevapları
+    ui/         dersler ve kavram haritası
   design/     WCAG kontrast hesabı ve renk jetonu kataloğu
   lib/        hash yönlendirici, tema, güvenli localStorage, medya sorgusu
   pages/      sayfalar (genel bakış, tasarım sistemi, bulunamadı)
@@ -241,6 +243,33 @@ tarayıcıda hesaplanır.
   ayarlara dönüldüğünde önbellekteki o çalıştırma gösterilir.
 - Laboratuvar kodu ilk ziyarette ayrı bir paket olarak yüklenir; okuma sayfaları onu indirmez.
 
+## Türkçe katmanı, dersler ve kavram haritası
+
+- **Türkçe katmanı** (`#/lab/turkish`):
+  - Tokenizer doğurganlığı: yazılan metin üç tokenizer’la bölünür, sözcük başına token sayısı,
+    sözlük dışı token’lar ve sözlük boyutu gösterilir. BPE birleştirme sayısı değiştirildikçe
+    tarayıcıda yeniden eğitilir. Örnek kaynakların tamamı için doğurganlık tablosu da verilir.
+  - Büyük/küçük harf, ek kırpma ve aksan katlama: her sözcüğün analizdeki her adımı; JavaScript’in
+    varsayılan küçük harf dönüşümünün Türkçe I/İ ile ürettiği farklı karakterler kod noktalarıyla.
+  - BM25 üzerindeki etki: küçük harf (Türkçe / JavaScript) × ek kırpma × aksan katlama, sekiz
+    seçeneğin her biri için değerlendirme setinin tamamı yeniden çalıştırılır; metrikler, bulunan
+    kanıt sayısı, “ekler”, “büyük/küçük harf” ve “Türkçe karakterler” etiketli soruların sonucu ve
+    dizin sözlüğü boyutu gösterilir. Büyük harf içeren sorular için iki dönüşümün farklı ürettiği
+    terimler ve teşhis ayrıca listelenir.
+  - Gözlem (yapısal parçalama): bu küçük sette JavaScript dönüşümü Türkçe dönüşümden kötü sonuç
+    vermiyor; ek kırpmayla birlikte bir kanıtı fazladan buluyor. Sayfa bunu gizlemez ve setin
+    genelleme için çok küçük olduğunu, yanlış bir dönüşümün sonucu değiştirmemesinin onu doğru
+    yapmadığını yazar.
+- **Dersler** (`#/learn/what-is-rag`, `#/learn/tokens`): açıklama, etkileşimli örnek, akılda
+  kalacaklar ve çoktan seçmeli alıştırmalar. “RAG nedir?” dersinde getirme gerçekten çalışır,
+  dil modeline gidecek istem gerçekten bulunan parçalardan kurulur ama hiçbir yere gönderilmez
+  (Simülasyon), üretme adımı “v0.1’de yok” olarak gösterilir. Tokenizer dersindeki alıştırmaların
+  doğru cevapları tokenizer’lar çalıştırılarak hesaplanır (`src/learn/tokenExercises.ts`).
+- **Kavram haritası** (`#/learn/concept-map`): SVG; her kavram klavyeyle seçilebilir bir
+  düğmedir. Seçilen kavramın bağlantıları ve adları vurgulanır, tanımı ve uygulamada nerede
+  görüldüğü açılır. v0.1’de olmayan dil modeli kesik çizgiyle gösterilir. Harita verisi testlidir:
+  her bağlantı var olan kavramları birleştirir, her sayfa bağlantısı açık bir sayfaya gider.
+
 ## Veri
 
 Tüm veri, bu proje için yazılmış özgün Türkçe metinlerdir; konu arıcılıktır.
@@ -323,7 +352,7 @@ Bundan sonra `main` dalına yapılan her gönderim `dist/` klasörünü Pages’
 | 2     | Çekirdek: tokenizer’lar, normalizasyon, parçalayıcılar, BM25, metrikler   | Tamamlandı   |
 | 3     | Pipeline trace ve hata teşhisi                                            | Tamamlandı   |
 | 4     | Laboratuvar arayüzü, kanıt paneli, yan yana deney, dışa aktarma, paylaşım | Tamamlandı   |
-| 5     | Türkçe katmanı görünümleri, 2 ders modülü, kavram haritası                | Planlandı    |
+| 5     | Türkçe katmanı görünümleri, 2 ders modülü, kavram haritası                | Tamamlandı   |
 | 6     | Landing page, cilalama, erişilebilirlik ve Lighthouse kontrolü            | Planlandı    |
 | 7     | Dokümantasyon, değerlendirme sonuçları, v0.1 sürümü                        | Planlandı    |
 

@@ -19,8 +19,13 @@ export function OverviewPage() {
           sayfasında bir soruyu yükleme, parçalama, getirim, sıralama ve değerlendirme aşamalarından
           geçirip her adımın çıktısını görebilirsin.{' '}
           <a href={formatHash('/lab/compare')} className={LINK}>Yan yana deney</a> sayfası aynı soruyu
-          iki farklı ayarla çalıştırıp farkları gösterir. Dersler ve Türkçe katmanı henüz yok: soldaki
-          menüde “hazırlanıyor” olarak görünüyorlar ve tıklanamıyorlar.
+          iki farklı ayarla çalıştırıp farkları gösterir.{' '}
+          <a href={formatHash('/lab/turkish')} className={LINK}>Türkçe katmanı</a>, eklerin ve Türkçe
+          harflerin tokenizer’ları ve aramayı nasıl etkilediğini ölçer. Yeni başlıyorsan{' '}
+          <a href={formatHash('/learn/what-is-rag')} className={LINK}>RAG nedir?</a> ve{' '}
+          <a href={formatHash('/learn/tokens')} className={LINK}>Tokenizer ve token kavramı</a>{' '}
+          derslerinden, bütünü görmek için{' '}
+          <a href={formatHash('/learn/concept-map')} className={LINK}>kavram haritasından</a> başla.
         </p>
       </PageSection>
 
@@ -57,7 +62,7 @@ export function OverviewPage() {
       <PageSection id="overview-data" title="Verilerin nerede?">
         <p>
           Hesap, sunucu, analitik ya da izleyici yok; sayfa çalışırken dış bir servise istek
-          göndermez. Tema tercihin (ve ileride ders ilerlemen) yalnızca bu tarayıcının
+          göndermez. Tema tercihin ve ders ilerlemen yalnızca bu tarayıcının
           localStorage alanında tutulur. Tarayıcı verilerini sildiğinde bunlar da silinir.
           Laboratuvar ayarların hiç saklanmaz; yalnızca adres çubuğundaki bağlantıda durur, bu
           yüzden bağlantıyı paylaşırsan aynı deney açılır.

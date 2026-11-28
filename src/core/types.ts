@@ -225,14 +225,20 @@ export type PipelineStageId = (typeof PIPELINE_STAGES)[number];
  *   truncated           no chunk covers enough of the evidence span (chunking)
  *   not-retrieved       a covering chunk exists but is not a candidate (retrieval)
  *   ranked-out          a covering chunk is a candidate but ranked below k (ranking)
+ *   wrongly-abstained   a covering chunk is a candidate, but the system said
+ *                       "not enough information" because the top score was
+ *                       below the threshold (ranking)
  *   correctly-abstained unanswerable question, system said "not enough information"
  *   false-evidence      unanswerable question, system still presented chunks as evidence
+ * For an answerable question the first five are mutually exclusive per
+ * evidence span; for an unanswerable question exactly one of the last two applies.
  */
 export type DiagnosisCode =
   | 'found'
   | 'truncated'
   | 'not-retrieved'
   | 'ranked-out'
+  | 'wrongly-abstained'
   | 'correctly-abstained'
   | 'false-evidence';
 

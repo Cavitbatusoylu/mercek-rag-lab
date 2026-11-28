@@ -125,6 +125,10 @@ export interface DiagnosisInput {
   readonly k: number;
   /** True when the system responded "yeterli bilgi yok" instead of presenting chunks. */
   readonly abstained: boolean;
+  /** Score below which the system abstains (reported in explanations). */
+  readonly minScore: number;
+  /** Share of an evidence span a chunk must contain to count as covering it (0–1). */
+  readonly minCoverage: number;
 }
 
 /** A rule-based check (no language model) that explains a retrieval outcome. */

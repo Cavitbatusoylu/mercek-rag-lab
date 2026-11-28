@@ -104,6 +104,13 @@ export interface Chunk {
   readonly index: number;
   readonly text: string;
   readonly metadata: ChunkMetadata;
+  /**
+   * Optional context a chunker attaches for retrieval only, such as the CSV
+   * header row for a chunk made of data rows. Retrievers index
+   * `contextPrefix` followed by `text`; evidence coverage and highlighting
+   * always use `metadata.range` alone, so the prefix never counts as evidence.
+   */
+  readonly contextPrefix?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,7 +144,9 @@ export interface ScoredChunk {
  * (for lexical retrievers: score > 0), sorted by score, highest first, with
  * ties broken by source order. The top-k results are the first k
  * candidates. Diagnosis relies on this to tell "never retrieved" apart from
- * "retrieved but ranked below k".
+ * "retrieved but ranked below k". A retriever that scores every chunk (not
+ * part of v0.1) must apply its own cut-off so the distinction stays
+ * meaningful. A reranker returns its output in this same shape.
  */
 export interface RetrievalResult {
   readonly query: string;

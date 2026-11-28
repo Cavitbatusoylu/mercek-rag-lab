@@ -64,7 +64,11 @@ export interface TokenizerModel {
   readonly vocabularySize?: number;
 }
 
-/** Builds a searchable index over a fixed set of chunks. */
+/**
+ * Builds a searchable index over a fixed set of chunks. A lexical retriever
+ * analyses text into terms itself; analysis choices such as Turkish
+ * normalisation or stemming are exposed as its `params`.
+ */
 export interface Retriever extends ComponentInfo {
   index(chunks: readonly Chunk[], params: ParamValues): RetrieverIndex;
 }
@@ -85,11 +89,17 @@ export interface Reranker extends ComponentInfo {
 /**
  * Relevance-judged ranking handed to metrics. Metrics never see chunks,
  * only grades, so they can be unit-tested with hand-computed examples.
+ *
+ * The unit of relevance is the chunk (standard IR practice): a chunk is
+ * relevant to a question when it sufficiently covers one of the question's
+ * evidence spans; the judging rule is part of the pipeline, not of metrics.
+ * Consequently the number of relevant items depends on the chunking. Whether
+ * each evidence span was found is reported separately by diagnosis.
  */
 export interface EvaluationInput {
-  /** Grade of the retrieved item at each rank (index 0 is rank 1); 0 means not relevant. */
+  /** Grade of the retrieved chunk at each rank (index 0 is rank 1); 0 means not relevant. */
   readonly gains: readonly number[];
-  /** Grades of every relevant item that exists, retrieved or not. */
+  /** Grades of every relevant chunk in the corpus, retrieved or not (Recall denominator, ideal DCG). */
   readonly relevantGains: readonly number[];
 }
 

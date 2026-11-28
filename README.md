@@ -98,8 +98,13 @@ Ortak kurallar (`src/core/types.ts`):
   aralığı. Parçanın metni her zaman kaynaktaki aralığın birebir kopyasıdır.
 - Getirim sonucu, eşleşen tüm adayları skora göre sıralı tutar; ilk k aday “top-k”dır. Böylece
   hata teşhisi “hiç getirilmedi” ile “getirildi ama k’nın dışında kaldı” durumlarını ayırabilir.
-- Metrikler parçaları değil yalnızca alaka derecelerini görür. Tanımsız olduğu durumlarda
-  (ör. cevabı olmayan soru) değer 0 değil “tanımsız” olarak gösterilir.
+- Metrikler parçaları değil yalnızca alaka derecelerini görür. Alaka birimi parçadır: bir
+  kanıt aralığını yeterince kapsayan parça ilgilidir. Bu yüzden ilgili parça sayısı parçalama
+  ayarına göre değişir; her kanıt aralığının bulunup bulunmadığını ayrıca hata teşhisi söyler.
+  Tanımsız olduğu durumlarda (ör. cevabı olmayan soru) değer 0 değil “tanımsız” olarak
+  gösterilir.
+- CSV satırlarından oluşan bir parça, getirim için sütun başlıklarını isteğe bağlı bir ön ek
+  (`contextPrefix`) olarak taşıyabilir. Bu ön ek kanıt sayılmaz.
 
 ## Veri
 

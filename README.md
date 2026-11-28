@@ -12,9 +12,10 @@ RAG sistemlerini bileşenlerine ayırıp içine bakmayı sağlayan, Türkçe oda
 
 Bu bir araştırma aracı değil, bir **eğitim ürünüdür**.
 
-> **Durum:** Aşama 1 (veri ve sözleşmeler). Uygulama kabuğu, örnek kaynaklar, değerlendirme seti
-> ve çekirdek arayüzler hazır. Dersler ve laboratuvar henüz yok; arayüzde “hazırlanıyor” olarak
-> işaretli ve tıklanamıyorlar.
+> **Durum:** Aşama 2 (çekirdek). Uygulama kabuğu, örnek kaynaklar, değerlendirme seti ve testli
+> çekirdek bileşenler (tokenizer’lar, Türkçe normalizasyon, parçalayıcılar, BM25, metrikler)
+> hazır. Dersler ve laboratuvar arayüzü henüz yok; arayüzde “hazırlanıyor” olarak işaretli ve
+> tıklanamıyorlar.
 
 ## v0.1’de olmayanlar
 
@@ -71,6 +72,12 @@ gibi statik barındırmada sunucu ayarı gerekmez.
 src/
   app/        uygulama kabuğu, gezinme kaydı, rota tablosu
   core/       veri modeli tipleri, bileşen arayüzleri, kayıt (registry) yapısı
+    text/       sözcük bölme, Türkçe normalizasyon, ek kırpma, analiz
+    loaders/    düz metin, Markdown ve CSV yükleyicileri
+    chunkers/   sabit boyut + örtüşme, yapısal parçalayıcı
+    tokenizers/ kelime, karakter ve BPE tokenizer’ları, doğurganlık
+    retrievers/ BM25
+    evaluators/ Recall@k, MRR, nDCG@k
   data/       örnek kaynaklar, değerlendirme seti, ayrıştırma ve doğrulama
   design/     WCAG kontrast hesabı ve renk jetonu kataloğu
   lib/        hash yönlendirici, tema, güvenli localStorage, medya sorgusu
@@ -105,6 +112,35 @@ Ortak kurallar (`src/core/types.ts`):
   gösterilir.
 - CSV satırlarından oluşan bir parça, getirim için sütun başlıklarını isteğe bağlı bir ön ek
   (`contextPrefix`) olarak taşıyabilir. Bu ön ek kanıt sayılmaz.
+
+### Çekirdek bileşenler (v0.1)
+
+| Bileşen                         | Etiket           | Not                                                                 |
+| ------------------------------- | ---------------- | ------------------------------------------------------------------- |
+| Düz metin / Markdown / CSV yükleyici | Gerçek algoritma | Satırlar; Markdown’da `#` başlıkları ve başlık yolu; CSV’de RFC 4180 |
+| Sabit boyut + örtüşme           | Gerçek algoritma | Karakter cinsinden; isteğe bağlı olarak sözcük ortasından bölmez     |
+| Yapısal (başlık tabanlı)        | Gerçek algoritma | Markdown bölümleri, düz metin paragrafları, CSV satır grupları      |
+| Kelime / karakter tokenizer’ı   | Simülasyon       | Örnek korpustan sözlük kurar; sözlük dışı token’ları işaretler      |
+| BPE tokenizer’ı                 | Simülasyon       | Örnek korpus üzerinde tarayıcıda eğitilir; üretim tokenizer’ı değil  |
+| BM25                            | Gerçek algoritma | Sıfırdan yazıldı; Türkçe küçük harf, aksan katlama, ek kırpma seçenekli |
+| Recall@k, MRR, nDCG@k           | Gerçek algoritma | Ayrı ayrı hesaplanır; tanımsızsa 0 değil “tanımsız”                  |
+
+Bilinen sınırlılıklar:
+
+- **Ek kırpma heuristiktir, tam morfolojik analiz değildir.** Yaygın çekim eklerini sondan
+  kırpar; sözcük anlamını, ünsüz yumuşamasını ya da yapım eklerini bilmez. Örneğin “arının”
+  doğru olarak “arı”ya iner, ama “kovanında” sözcüğü “kov”a iner, çünkü sözlük olmadan
+  “-ın” ile “-nın” ayırt edilemez. Ek kırpma bazı sorularda sonucu iyileştirir, bazılarında
+  kötüleştirir.
+- Türkçe ondalık virgülü (“3,1”), CSV’deki “3.1” ile eşleşmez; sözcük bölücü yalnızca noktayı
+  sayı içi ayırıcı sayar, çünkü virgül CSV’de alan ayırıcıdır.
+- Varsayılan JavaScript küçük harfe çevirmesi (`toLowerCase`) Türkçe için hatalıdır
+  (“I”→“i”, “İ”→“i̇”). Karşılaştırma yapılabilsin diye BM25’te ayrı bir seçenek olarak
+  bırakılmıştır.
+- Yapısal parçalayıcı CSV’nin sütun adları satırını ayrı bir parça yapmaz; bağlam ön eki
+  açıkken her satır parçasına yalnızca getirim için ekler.
+- Tokenizer doğurganlığı (kelime başına token) yalnızca sözcüklerin içindeki token’ları
+  sayar; noktalama token’ları hesaba katılmaz.
 
 ## Veri
 
@@ -185,7 +221,7 @@ Bundan sonra `main` dalına yapılan her gönderim `dist/` klasörünü Pages’
 | ----- | ------------------------------------------------------------------------- | ------------ |
 | 0     | İskelet: kurulum, tasarım jetonları, temalar, üç panelli kabuk, CI, Pages | Tamamlandı   |
 | 1     | Veri ve sözleşmeler: örnek kaynaklar, 30 soruluk değerlendirme seti, tipler | Tamamlandı   |
-| 2     | Çekirdek: tokenizer’lar, normalizasyon, parçalayıcılar, BM25, metrikler   | Planlandı    |
+| 2     | Çekirdek: tokenizer’lar, normalizasyon, parçalayıcılar, BM25, metrikler   | Tamamlandı   |
 | 3     | Pipeline trace ve hata teşhisi                                            | Planlandı    |
 | 4     | Laboratuvar arayüzü, kanıt paneli, yan yana deney, dışa aktarma, paylaşım | Planlandı    |
 | 5     | Türkçe katmanı görünümleri, 2 ders modülü, kavram haritası                | Planlandı    |

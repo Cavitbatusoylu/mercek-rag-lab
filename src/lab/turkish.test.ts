@@ -104,3 +104,23 @@ describe('casingQuestions', () => {
     expect(q19.differing.every((d) => d.turkish !== d.naive)).toBe(true);
   });
 });
+
+describe('observation stated in the README (structural chunking)', () => {
+  const study = normalizationStudy({ id: 'structural', params: {} });
+  const row = (casing: string, stemming: boolean, foldDiacritics: boolean) =>
+    study.find((r) => r.options.casing === casing && r.options.stemming === stemming && r.options.foldDiacritics === foldDiacritics)!;
+
+  it('naive lower-casing never scores below Turkish lower-casing on this set', () => {
+    for (const stemming of [false, true]) {
+      for (const fold of [false, true]) {
+        const turkish = row('turkish', stemming, fold);
+        const naive = row('naive', stemming, fold);
+        naive.report.metrics.forEach((metric, i) => expect(metric.mean!).toBeGreaterThanOrEqual(turkish.report.metrics[i]!.mean!));
+      }
+    }
+  });
+
+  it('with stemming (no folding) it finds exactly one more evidence span', () => {
+    expect(row('naive', true, false).found).toBe(row('turkish', true, false).found + 1);
+  });
+});

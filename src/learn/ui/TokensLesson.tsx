@@ -3,6 +3,7 @@ import { formatInteger } from '../../lab/format';
 import { REGISTRIES } from '../../lab/runs';
 import { getTokenizerModel } from '../../lab/turkish';
 import { TokenChips } from '../../lab/ui/TokenChips';
+import { SOURCES } from '../../data/sources';
 import { PageHeader } from '../../pages/PageParts';
 import { ImplementationBadge } from '../../ui/ImplementationBadge';
 import {
@@ -25,6 +26,14 @@ const UNSEEN_OPTIONS: readonly { id: UnseenWordOutcome; label: string }[] = [
   { id: 'one-unknown', label: 'Tek bir token olur, ama bu token sözlükte yoktur (sözlük dışı).' },
   { id: 'one-known', label: 'Tek bir token olur ve sözlükte bulunur.' },
 ];
+
+/** Explanation for whichever outcome the tokenizer actually produced (the answer is computed). */
+const UNSEEN_EXPLANATION: Record<UnseenWordOutcome, string> = {
+  'one-unknown':
+    'Kelime tabanlı sözlük yalnızca kaynaklarda görülen biçimleri içerir. Yeni bir ekli biçim, kökü bilinse bile sözlük dışı kalır; alt sözcük tokenizer’ları bu sorunu parçalara bölerek azaltır.',
+  'one-known': 'Bu biçim kaynaklarda geçtiği için kelime tabanlı sözlükte bulunuyor ve tek token olarak tanınıyor.',
+  'several-known': 'Bu tokenizer sözcüğü sözlükteki parçalara böldü.',
+};
 
 function TokenExample() {
   const [text, setText] = useState(COUNT_WORD);
@@ -96,7 +105,8 @@ export function TokensLesson() {
           </li>
           <li>
             <strong className="font-semibold">Alt sözcük (örneğin BPE):</strong> sık görülen harf dizileri tek token olur.
-            Sık kökler ve ekler bütün kalır, nadir sözcükler parçalara bölünür. Günümüz dil modelleri bu türü kullanır.
+            Sık kökler ve ekler bütün kalır, nadir sözcükler parçalara bölünür. Büyük dil modellerinde yaygın olarak alt
+            sözcük yöntemleri kullanılır; bu laboratuvar o tokenizer’ların hiçbirini içermez.
           </li>
         </ul>
         <p>
@@ -105,8 +115,8 @@ export function TokensLesson() {
           sözcüğün ortalama kaç token’a bölündüğüne <strong className="font-semibold">doğurganlık</strong> denir.
         </p>
         <p className="rounded-md bg-sunken px-3 py-2 text-sm">
-          Buradaki tokenizer’lar eğitim amaçlı simülasyonlardır: algoritmalar gerçekten çalışır, ama yalnızca uygulamadaki
-          üç örnek belge üzerinde eğitilir. Hiçbiri gerçek bir dil modelinin tokenizer’ı değildir.
+          Buradaki tokenizer’lar eğitim amaçlı simülasyonlardır: algoritmalar gerçekten çalışır, ama yalnızca uygulamadaki{' '}
+          {SOURCES.length} örnek belge üzerinde eğitilir. Hiçbiri gerçek bir dil modelinin tokenizer’ı değildir.
         </p>
       </LessonSection>
 
@@ -123,7 +133,7 @@ export function TokensLesson() {
           points={[
             'Token, bir modelin işlediği metin birimidir; bir sözcük, bir sözcük parçası ya da tek bir harf olabilir.',
             'Sözlük küçüldükçe bir sözcük daha çok token’a bölünür; sözlük büyüdükçe görülmemiş biçimler sorun olur.',
-            'Türkçede ekler yüzünden sözcük biçimi çok fazladır; bu, kelime tabanlı sözlükleri şişirir ve doğurganlığı artırır.',
+            'Türkçede ekler yüzünden sözcük biçimi çok fazladır; bu, kelime tabanlı sözlükleri şişirir ve sözlük dışı biçimleri artırır. Alt sözcük tokenizer’ında ise ekli bir sözcük birden çok token’a bölünür. (Bu laboratuvar başka dillerle karşılaştırma yapmaz.)',
             <>
               Sözcük tabanlı aramada (BM25) benzer bir sorun vardır: “kovan” ile “kovanda” farklı terimlerdir. Etkisini{' '}
               <LessonLink path="/lab/turkish">Türkçe katmanında</LessonLink> ölçebilirsin.
@@ -160,7 +170,7 @@ export function TokensLesson() {
           prompt={`Kelime tabanlı tokenizer, kaynaklarda hiç geçmeyen “${UNSEEN_WORD}” sözcüğüyle karşılaşınca ne olur?`}
           options={UNSEEN_OPTIONS}
           correctId={unseen}
-          explanation="Kelime tabanlı sözlük yalnızca kaynaklarda görülen biçimleri içerir. Yeni bir ekli biçim, kökü bilinse bile sözlük dışı kalır; alt sözcük tokenizer’ları bu sorunu parçalara bölerek azaltır."
+          explanation={UNSEEN_EXPLANATION[unseen]}
           hint="Bu tokenizer sözcüğü bölmez. Sözlüğünde neler var?"
         />
       </LessonSection>

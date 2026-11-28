@@ -40,6 +40,7 @@ export function TokenChips({ model, text, label }: { model: TokenizerModel; text
           </div>
         )}
       </dl>
+      <p className="text-xs text-ink-muted">Yalnızca sözcüklerin içindeki token’lar sayılır; noktalama işaretleri sayılmaz ve gösterilmez.</p>
       <ul className="flex flex-wrap gap-x-3 gap-y-2" aria-label={`${label}: sözcüklerin token’ları`}>
         {words.map((word) => (
           <li key={word.start} className="flex">

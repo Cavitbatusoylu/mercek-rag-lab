@@ -256,10 +256,11 @@ tarayıcıda hesaplanır.
     kanıt sayısı, “ekler”, “büyük/küçük harf” ve “Türkçe karakterler” etiketli soruların sonucu ve
     dizin sözlüğü boyutu gösterilir. Büyük harf içeren sorular için iki dönüşümün farklı ürettiği
     terimler ve teşhis ayrıca listelenir.
-  - Gözlem (yapısal parçalama): bu küçük sette JavaScript dönüşümü Türkçe dönüşümden kötü sonuç
-    vermiyor; ek kırpmayla birlikte bir kanıtı fazladan buluyor. Sayfa bunu gizlemez ve setin
-    genelleme için çok küçük olduğunu, yanlış bir dönüşümün sonucu değiştirmemesinin onu doğru
-    yapmadığını yazar.
+  - Gözlem (yapısal parçalama, varsayılan BM25 ayarları): bu küçük sette, ek kırpma ve aksan
+    katlamanın dört birleşiminin hiçbirinde JavaScript dönüşümünün metrikleri Türkçe dönüşümünkinin
+    altında kalmıyor; ek kırpma açık, aksan katlama kapalıyken bir kanıt aralığını fazladan buluyor.
+    Bunu `src/lab/turkish.test.ts` doğrular. Sayfa bunu gizlemez; setin genelleme için çok küçük
+    olduğunu ve yanlış bir dönüşümün sonucu değiştirmemesinin onu doğru yapmadığını yazar.
 - **Dersler** (`#/learn/what-is-rag`, `#/learn/tokens`): açıklama, etkileşimli örnek, akılda
   kalacaklar ve çoktan seçmeli alıştırmalar. “RAG nedir?” dersinde getirme gerçekten çalışır,
   dil modeline gidecek istem gerçekten bulunan parçalardan kurulur ama hiçbir yere gönderilmez

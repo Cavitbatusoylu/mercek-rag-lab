@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { resolveConfig, type ComponentChoice } from '../../core/pipeline/config';
 import { STEMMER_DISCLAIMER } from '../../core/text/stem';
 import { fertility } from '../../core/tokenizers/tokenizers';
+import { SOURCES } from '../../data/sources';
 import { formatHash } from '../../lib/router/hash';
 import { PageHeader, PageSection } from '../../pages/PageParts';
 import { Button } from '../../ui/Button';
@@ -121,7 +122,7 @@ function TokenizerLab() {
       <TableScroll label="Örnek kaynakların tamamında doğurganlık">
         <table className="w-full text-sm">
           <caption className="px-3 pt-3 pb-1 text-left text-sm text-ink-muted">
-            Örnek kaynakların tamamında (üç belge) sözcük başına düşen token sayısı
+            Örnek kaynakların tamamında ({SOURCES.length} belge) sözcük başına düşen token sayısı
           </caption>
           <thead className="bg-surface">
             <tr>
@@ -159,11 +160,25 @@ function TokenizerLab() {
   );
 }
 
+const BM25 = REGISTRIES.retrievers.require('bm25');
+
+/** The analysis belongs to the BM25 retriever; it carries that component's label. */
+function AnalysisComponent() {
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+      <span className="text-ink">{BM25.label} sözcük analizi</span>
+      <ImplementationBadge kind={BM25.implementation} />
+      <span>Ek kırpma: {STEMMER_DISCLAIMER}</span>
+    </p>
+  );
+}
+
 function CasingLab() {
   const [text, setText] = useState(CASE_PRESET);
   const steps = analysisSteps(text);
   return (
     <div className="space-y-4">
+      <AnalysisComponent />
       <div className="space-y-2">
         <label htmlFor="case-text" className="block text-sm font-medium">
           Metin
@@ -218,7 +233,7 @@ function CasingLab() {
       <SectionNote>
         JavaScript’in varsayılan küçük harf dönüşümü Türkçeyi bilmez: “I” harfini “ı” yerine “i” yapar, “İ” harfini de “i”
         ile ayrı bir birleşik nokta işaretine (U+0307) çevirir. Böylece “İLAÇLAMA” ile “ilaçlama” farklı terim olur. Ek
-        kırpma sütunu Türkçe küçük harften sonra uygulanır; aksan katlama en son gelir. {STEMMER_DISCLAIMER}
+        kırpma sütunu Türkçe küçük harften sonra uygulanır; aksan katlama en son gelir.
       </SectionNote>
     </div>
   );
@@ -244,6 +259,7 @@ function NormalizationStudy() {
 
   return (
     <div className="space-y-4">
+      <AnalysisComponent />
       <div className="max-w-sm space-y-1.5">
         <label htmlFor="study-chunker" className="block text-sm font-medium">
           Parçalama (tüm satırlarda aynı)
@@ -320,8 +336,9 @@ function NormalizationStudy() {
       <h3 className="text-base font-semibold">Büyük harf içeren sorular</h3>
       <SectionNote>
         “{TAG_LABEL.casing}” etiketli sorularda iki küçük harf dönüşümünün ürettiği terimler ve teşhis (diğer seçenekler
-        kapalı). Yanlış küçültülen bir terim hiçbir parçayla eşleşmez; sorunun kalan terimleri doğru parçayı bulmaya yetiyorsa
-        teşhis değişmez.
+        kapalı). JavaScript seçeneğinde parçalar da aynı biçimde küçültülür; bu yüzden yanlış küçültülen bir sorgu terimi
+        yalnızca kaynakta aynı büyük harfle yazılmış terimlerle eşleşir. Sorunun kalan terimleri doğru parçayı bulmaya
+        yetiyorsa teşhis değişmez.
       </SectionNote>
       <TableScroll label="Büyük harf içeren sorularda küçük harf dönüşümü">
         <table className="w-full text-sm">

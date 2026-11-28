@@ -57,14 +57,25 @@ describe('progress store', () => {
   it('keeps working for this visit when storage is blocked, and says so', () => {
     vi.stubGlobal('localStorage', undefined);
     expect(markExerciseSolved('tokens', 'ex1')).toBe(false);
-    expect(getProgress()).toEqual({ state: { lessons: { tokens: { completed: false, solved: ['ex1'] } } }, persisted: false });
+    expect(getProgress()).toMatchObject({ state: { lessons: { tokens: { completed: false, solved: ['ex1'] } } }, persisted: false });
+  });
+
+  it('does not overwrite progress written by another tab', () => {
+    const storage = memoryStorage();
+    vi.stubGlobal('localStorage', storage);
+    getProgress(); // this tab reads an empty state
+    storage.setItem(STORAGE_KEYS.progress, serializeProgress({ lessons: { rag: { completed: false, solved: ['x'] } } }));
+    markExerciseSolved('rag', 'y');
+    expect(lessonProgress(getProgress().state, 'rag').solved).toEqual(['x', 'y']);
   });
 
   it('resets everything', () => {
     const storage = memoryStorage();
     vi.stubGlobal('localStorage', storage);
     setLessonCompleted('rag', true);
+    const before = getProgress().resets;
     expect(resetProgress()).toBe(true);
+    expect(getProgress().resets).toBe(before + 1);
     expect(getProgress().state).toEqual({ lessons: {} });
     expect(storage.getItem(STORAGE_KEYS.progress)).toBeNull();
   });

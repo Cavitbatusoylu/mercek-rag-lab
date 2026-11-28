@@ -21,6 +21,8 @@ export interface ProgressSnapshot {
   readonly state: ProgressState;
   /** False when the last change could not be written to localStorage. */
   readonly persisted: boolean;
+  /** Increases on every reset, so views holding local answer state can clear it. */
+  readonly resets: number;
 }
 
 const EMPTY: ProgressState = { lessons: {} };
@@ -60,20 +62,29 @@ export function lessonProgress(state: ProgressState, lessonId: string): LessonPr
 let snapshot: ProgressSnapshot | null = null;
 const listeners = new Set<() => void>();
 
+let resets = 0;
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
 function current(): ProgressSnapshot {
-  snapshot ??= { state: parseProgress(readStorage(STORAGE_KEYS.progress)), persisted: true };
+  snapshot ??= { state: parseProgress(readStorage(STORAGE_KEYS.progress)), persisted: true, resets };
   return snapshot;
 }
 
 function commit(state: ProgressState): boolean {
   const persisted = writeStorage(STORAGE_KEYS.progress, serializeProgress(state));
-  snapshot = { state, persisted };
-  for (const listener of listeners) listener();
+  snapshot = { state, persisted, resets };
+  emit();
   return persisted;
 }
 
 function updateLesson(lessonId: string, change: (lesson: LessonProgress) => LessonProgress): boolean {
-  const { state } = current();
+  // Start from what is stored now, not from this tab's copy, so progress made
+  // in another tab is not overwritten. Without storage, the in-memory copy is all there is.
+  const stored = readStorage(STORAGE_KEYS.progress);
+  const state = stored !== null ? parseProgress(stored) : current().state;
   return commit({ lessons: { ...state.lessons, [lessonId]: change(lessonProgress(state, lessonId)) } });
 }
 
@@ -89,8 +100,9 @@ export function setLessonCompleted(lessonId: string, completed: boolean): boolea
 
 export function resetProgress(): boolean {
   const removed = removeStorage(STORAGE_KEYS.progress);
-  snapshot = { state: EMPTY, persisted: removed };
-  for (const listener of listeners) listener();
+  resets += 1;
+  snapshot = { state: EMPTY, persisted: removed, resets };
+  emit();
   return removed;
 }
 
@@ -103,9 +115,21 @@ export function getProgress(): ProgressSnapshot {
   return current();
 }
 
+/** Another tab changed the progress: drop this tab's copy and re-read. */
+function onStorage(event: StorageEvent) {
+  if (event.key !== STORAGE_KEYS.progress && event.key !== null) return;
+  if (event.newValue === null) resets += 1;
+  snapshot = null;
+  emit();
+}
+
 function subscribe(listener: () => void) {
+  if (listeners.size === 0 && typeof window !== 'undefined') window.addEventListener('storage', onStorage);
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
+  };
 }
 
 export function useProgress(): ProgressSnapshot {

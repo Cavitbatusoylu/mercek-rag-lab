@@ -57,11 +57,12 @@ function RagExample() {
       <ol className="space-y-5">
         <li className="space-y-2">
           <h3 className="flex flex-wrap items-center gap-2 font-semibold">
-            1. Getirme
+            1. Getirim
             <ImplementationBadge kind="real" />
           </h3>
           <p className="text-sm text-ink-muted">
-            BM25, soruyla en çok terimi paylaşan parçaları bulur. Yapısal parçalama, en fazla {EXAMPLE_CONFIG.k} sonuç.
+            BM25, soru terimlerini içeren parçaları bulur; nadir terimlere daha çok ağırlık verir. Yapısal parçalama, en
+            fazla {EXAMPLE_CONFIG.k} sonuç.
           </p>
           {abstained ? (
             <p className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">
@@ -143,7 +144,7 @@ export function WhatIsRagLesson() {
         <p>RAG bunu üç adımla çözmeye çalışır:</p>
         <ol className="list-decimal space-y-2 pl-6">
           <li>
-            <strong className="font-semibold">Getirme:</strong> Soruyla ilgili parçalar kaynaklardan bulunur.
+            <strong className="font-semibold">Getirim:</strong> Soruyla ilgili parçalar kaynaklardan bulunur.
           </li>
           <li>
             <strong className="font-semibold">Zenginleştirme:</strong> Bu parçalar soruyla birlikte modele verilecek isteme
@@ -155,8 +156,8 @@ export function WhatIsRagLesson() {
           </li>
         </ol>
         <p>
-          Zincirin en zayıf halkası çoğu zaman getirmedir: doğru parça bulunmazsa en iyi model bile onu kullanamaz. Mercek
-          bu yüzden getirmeyi parçalarına ayırır. Dil modeli içermez; yükleme, parçalama, arama, sıralama ve
+          Getirim, sonraki adımların sınırını belirler: doğru parça bulunmazsa en iyi model bile onu kullanamaz. Mercek bu
+          yüzden getirimi parçalarına ayırır. Dil modeli içermez; yükleme, parçalama, arama, sıralama ve
           değerlendirmenin her adımını gösterir.
         </p>
       </LessonSection>
@@ -172,11 +173,11 @@ export function WhatIsRagLesson() {
       <LessonSection id="rag-points" title="Akılda kalacaklar">
         <KeyPoints
           points={[
-            'RAG = getirme + zenginleştirme + üretme. Model cevabı kendi belleğinden değil, getirilen parçalardan yazmaya yönlendirilir.',
-            'Getirme yanlış parçayı bulursa model yanlış bağlamla çalışır; hiç parça bulamazsa “yeterli bilgi yok” demek doğru davranıştır.',
+            'RAG = getirim + zenginleştirme + üretme. Model cevabı kendi belleğinden değil, getirilen parçalardan yazmaya yönlendirilir.',
+            'Getirim yanlış parçayı bulursa model yanlış bağlamla çalışır. Cevap kaynaklarda yoksa “yeterli bilgi yok” demek doğru davranıştır; cevap kaynaklarda varken susmak ise bir hatadır.',
             'Cevabı kaynaklarda olmayan bir soru da kaynaklarla sözcük paylaşabilir; basit bir skor eşiği bunu her zaman yakalayamaz.',
             <>
-              Getirmenin kalitesi ölçülebilir: doğru parça ilk sonuçlarda mı? Bunu{' '}
+              Getirimin kalitesi ölçülebilir: doğru parça ilk sonuçlarda mı? Bunu{' '}
               <LessonLink path="/lab/pipeline">boru hattında</LessonLink> ve{' '}
               <LessonLink path="/lab/compare">yan yana deneyde</LessonLink> görebilirsin.
             </>,
@@ -201,7 +202,7 @@ export function WhatIsRagLesson() {
         <Exercise
           lessonId={LESSON_ID}
           id={EXERCISES[1]}
-          prompt="Doğru cevabı içeren parça getirme aşamasında bulunamadıysa ne olur?"
+          prompt="Doğru cevabı içeren parça getirim aşamasında bulunamadıysa ne olur?"
           options={[
             { id: 'fixed', label: 'Dil modeli eksik bilgiyi tamamlar, sonuç etkilenmez.' },
             { id: 'retrieval-first', label: 'Model o parçayı göremez; cevap bu parçaya dayanamaz.' },

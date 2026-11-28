@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { NAVIGATION } from '../../app/navigation';
 import { formatHash } from '../../lib/router/hash';
 import { Button } from '../../ui/Button';
 import { lessonProgress, markExerciseSolved, resetProgress, setLessonCompleted, useProgress } from '../progress';
@@ -48,10 +49,16 @@ interface ExerciseProps {
 /** Multiple choice with immediate feedback. A correct answer is recorded in the lesson progress. */
 export function Exercise({ lessonId, id, prompt, options, correctId, explanation, hint }: ExerciseProps) {
   const groupId = useId();
-  const { state } = useProgress();
+  const { state, resets } = useProgress();
   const solvedBefore = lessonProgress(state, lessonId).solved.includes(id);
   const [choice, setChoice] = useState<string | null>(null);
   const [checked, setChecked] = useState<string | null>(null);
+
+  // After "İlerlemeyi sıfırla" the exercise starts over, so it cannot keep saying "Doğru".
+  useEffect(() => {
+    setChoice(null);
+    setChecked(null);
+  }, [resets]);
   const correct = checked !== null && checked === correctId;
 
   return (
@@ -111,12 +118,27 @@ export function Exercise({ lessonId, id, prompt, options, correctId, explanation
   );
 }
 
+const LESSON_COUNT = NAVIGATION.flatMap((group) => group.items).filter((item) => item.lessonId !== undefined).length;
+
 /** Completion toggle, with an honest note about where progress is kept. */
 export function LessonProgressPanel({ lessonId, exerciseIds }: { lessonId: string; exerciseIds: readonly string[] }) {
   const { state, persisted } = useProgress();
   const progress = lessonProgress(state, lessonId);
   const solved = exerciseIds.filter((id) => progress.solved.includes(id)).length;
   const [confirmReset, setConfirmReset] = useState(false);
+  const resetButton = useRef<HTMLButtonElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
+  // Focus follows the buttons that replace each other, so keyboard users are never dropped on <body>.
+  const focusNext = useRef<'confirm' | 'reset' | null>(null);
+  useEffect(() => {
+    if (focusNext.current === 'confirm') confirmButton.current?.focus();
+    if (focusNext.current === 'reset') resetButton.current?.focus();
+    focusNext.current = null;
+  }, [confirmReset]);
+  const openConfirm = (open: boolean) => {
+    focusNext.current = open ? 'confirm' : 'reset';
+    setConfirmReset(open);
+  };
 
   return (
     <section aria-labelledby={`${lessonId}-progress`} className="space-y-3 rounded-lg border border-line bg-surface p-5">
@@ -133,28 +155,33 @@ export function LessonProgressPanel({ lessonId, exerciseIds }: { lessonId: strin
         {confirmReset ? (
           <>
             <Button
+              ref={confirmButton}
               size="sm"
-              variant="ghost"
+              variant="secondary"
+              aria-describedby={`${lessonId}-reset-question`}
               onClick={() => {
                 resetProgress();
-                setConfirmReset(false);
+                openConfirm(false);
               }}
             >
               Evet, tüm ilerlemeyi sil
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirmReset(false)}>
+            <Button size="sm" variant="ghost" onClick={() => openConfirm(false)}>
               Vazgeç
             </Button>
           </>
         ) : (
-          <Button size="sm" variant="ghost" onClick={() => setConfirmReset(true)}>
+          <Button ref={resetButton} size="sm" variant="ghost" onClick={() => openConfirm(true)}>
             İlerlemeyi sıfırla
           </Button>
         )}
       </div>
+      <p id={`${lessonId}-reset-question`} role="status" className="text-sm">
+        {confirmReset ? `${LESSON_COUNT} dersin ilerlemesi silinsin mi? Bu geri alınamaz.` : ''}
+      </p>
       <p className="text-xs text-ink-muted">
         İlerlemen yalnızca bu tarayıcıda, localStorage içinde saklanır. Hesap ya da sunucu yoktur; başka bir cihazda ya da
-        tarayıcı verilerini sildikten sonra görünmez. Sıfırlama, iki dersin ilerlemesini birlikte siler.
+        tarayıcı verilerini sildikten sonra görünmez. Sıfırlama, {LESSON_COUNT} dersin ilerlemesini birlikte siler.
       </p>
       {!persisted && (
         <p role="status" className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">

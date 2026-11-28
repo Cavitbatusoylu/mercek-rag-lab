@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { formatHash } from '../../lib/router/hash';
 import { PageHeader } from '../../pages/PageParts';
 import { CONCEPT_EDGES, CONCEPTS, GROUP_LABEL, neighbours, type ConceptNode } from '../conceptMap';
@@ -7,6 +7,8 @@ import { LINK } from './LessonParts';
 const NODE_W = 160;
 const NODE_H = 48;
 const byId = new Map(CONCEPTS.map((node) => [node.id, node]));
+/** Drawing and tab order follow the picture: top to bottom, then left to right. */
+const ORDERED = [...CONCEPTS].sort((a, b) => a.y - b.y || a.x - b.x);
 
 /** Point where the segment from the node centre towards (tx, ty) leaves the node's box. */
 function exitPoint(node: ConceptNode, tx: number, ty: number, pad = 6): { x: number; y: number } {
@@ -76,7 +78,7 @@ function Details({ node, onSelect }: { node: ConceptNode | null; onSelect: (id: 
         </h2>
         <p className="text-sm text-ink-muted">
           {GROUP_LABEL[node.group]}
-          {node.inLab ? '' : '. Bu sürümde yok.'}
+          {node.inLab ? '' : '. Mercek v0.1’de yok.'}
         </p>
       </div>
       <p>{node.definition}</p>
@@ -125,11 +127,18 @@ export function ConceptMapPage() {
   const related = new Set(selected ? [selected, ...neighbours(selected)] : []);
   const node = selected ? (byId.get(selected) ?? null) : null;
 
-  const select = (id: string) => setSelected((current) => (current === id ? current : id));
+  const nodeRefs = useRef(new Map<string, SVGGElement>());
+  // Pressing a selected concept again clears the selection (it is a toggle, as aria-pressed says).
+  const toggle = (id: string) => setSelected((current) => (current === id ? null : id));
+  /** From the details panel: select, and move focus to the concept on the map. */
+  const jumpTo = (id: string) => {
+    setSelected(id);
+    nodeRefs.current.get(id)?.focus();
+  };
   const onKey = (event: KeyboardEvent<SVGGElement>, id: string) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      select(id);
+      toggle(id);
     }
   };
 
@@ -169,22 +178,25 @@ export function ConceptMapPage() {
                 );
               })}
             </g>
-            {CONCEPTS.map((concept) => {
+            {ORDERED.map((concept) => {
               const isSelected = concept.id === selected;
               const dim = selected !== null && !related.has(concept.id);
               return (
                 <g
                   key={concept.id}
+                  ref={(element) => {
+                    if (element) nodeRefs.current.set(concept.id, element);
+                    else nodeRefs.current.delete(concept.id);
+                  }}
                   role="button"
                   tabIndex={0}
                   aria-pressed={isSelected}
                   aria-label={`${concept.label}${concept.inLab ? '' : ' (bu sürümde yok)'}`}
-                  onClick={() => select(concept.id)}
+                  onClick={() => toggle(concept.id)}
                   onKeyDown={(event) => onKey(event, concept.id)}
                   onFocus={() => setFocused(concept.id)}
                   onBlur={() => setFocused((current) => (current === concept.id ? null : current))}
-                  className="mk-concept-fade cursor-pointer outline-none"
-                  style={{ opacity: dim ? 0.45 : 1 }}
+                  className="cursor-pointer outline-none"
                 >
                   {focused === concept.id && (
                     <rect
@@ -206,13 +218,15 @@ export function ConceptMapPage() {
                     rx={6}
                     strokeWidth={isSelected ? 2 : 1.3}
                     strokeDasharray={concept.inLab ? undefined : '5 4'}
-                    className={isSelected ? 'fill-accent stroke-accent' : related.has(concept.id) ? 'fill-accent-soft stroke-accent' : 'fill-raised stroke-line-strong'}
+                    // Only the box fades; the label keeps AA contrast (ink-muted on the canvas).
+                    style={{ opacity: dim ? 0.4 : 1 }}
+                    className={'mk-concept-fade ' + (isSelected ? 'fill-accent stroke-accent' : related.has(concept.id) ? 'fill-accent-soft stroke-accent' : 'fill-raised stroke-line-strong')}
                   />
                   <text
                     x={concept.x}
                     y={concept.y + (concept.inLab ? 6 : -2)}
                     textAnchor="middle"
-                    className={'text-[16px] font-medium ' + (isSelected ? 'fill-on-accent' : 'fill-ink')}
+                    className={'text-[16px] font-medium ' + (isSelected ? 'fill-on-accent' : dim ? 'fill-ink-muted' : 'fill-ink')}
                   >
                     {concept.label}
                   </text>
@@ -232,8 +246,11 @@ export function ConceptMapPage() {
           </svg>
         </div>
 
-        <aside aria-live="polite" aria-labelledby={node ? 'concept-details-title' : undefined} className="space-y-4 rounded-lg border border-line bg-surface p-5">
-          <Details node={node} onSelect={select} />
+        <p role="status" className="sr-only">
+          {node ? `${node.label} seçildi. Ayrıntısı haritanın altında.` : ''}
+        </p>
+        <aside aria-labelledby={node ? 'concept-details-title' : undefined} className="space-y-4 rounded-lg border border-line bg-surface p-5">
+          <Details node={node} onSelect={jumpTo} />
           {node && (
             <button type="button" onClick={() => setSelected(null)} className="text-sm text-ink-muted underline underline-offset-2">
               Seçimi kaldır
@@ -248,8 +265,9 @@ export function ConceptMapPage() {
         </h2>
         <p>
           Oklar verinin yönünü gösterir: bir kavramın çıktısı diğerinin girdisidir. Üst sıra kaynaklar için bir kez yapılan
-          dizinlemedir; orta sıra her soruda çalışır; alt sıra değerlendirmeyi ve bu sürümde olmayan üretim adımını içerir.
-          Kesik çerçeve ve kesik çizgi, v0.1’de bulunmayan parçaları gösterir.
+          dizinlemedir; orta sıra her soruda çalışır; alt sırada değerlendirme, tokenizer ve dil modeli yer alır. Kesik
+          çerçeve ve kesik çizgi, v0.1’de bulunmayan parçaları (dil modeli ve ona giden bağlantılar) gösterir. Bir kavrama
+          yeniden basmak seçimi kaldırır.
         </p>
       </section>
     </article>

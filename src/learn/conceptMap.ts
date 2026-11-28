@@ -6,7 +6,7 @@
  * Coordinates are in a 1000 × 640 viewBox.
  */
 
-export type ConceptGroup = 'indexing' | 'query' | 'evaluation' | 'generation';
+export type ConceptGroup = 'indexing' | 'query' | 'evaluation' | 'model' | 'generation';
 
 export interface ConceptNode {
   readonly id: string;
@@ -31,7 +31,8 @@ export const GROUP_LABEL: Record<ConceptGroup, string> = {
   indexing: 'Dizinleme (bir kez)',
   query: 'Soru başına',
   evaluation: 'Değerlendirme',
-  generation: 'Üretim (v0.1’de yok)',
+  model: 'Dil modelinin girdisi',
+  generation: 'Üretim',
 };
 
 const LAB = { path: '/lab/pipeline', label: 'Boru hattı' };
@@ -134,7 +135,7 @@ export const CONCEPTS: readonly ConceptNode[] = [
   {
     id: 'tokenizer',
     label: 'Tokenizer',
-    group: 'generation',
+    group: 'model',
     x: 290,
     y: 470,
     inLab: true,

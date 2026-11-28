@@ -50,7 +50,7 @@ export interface DocumentStructure {
 export interface DocumentSection {
   /** Heading texts from the top level down to this section. */
   readonly headingPath: readonly string[];
-  /** Heading level, 1 for "#". */
+  /** Heading level, 1 for "#"; 0 for text before the first heading (empty headingPath). */
   readonly level: number;
   /** From the start of the heading line to the start of the next heading of any level. */
   readonly range: CharRange;
@@ -130,11 +130,22 @@ export interface Token {
 // Retrieval
 // ---------------------------------------------------------------------------
 
+/** How much one query term contributed to a chunk's score (lexical retrievers). */
+export interface TermContribution {
+  readonly term: string;
+  /** Occurrences of the term in the indexed chunk text. */
+  readonly tf: number;
+  readonly idf: number;
+  readonly contribution: number;
+}
+
 export interface ScoredChunk {
   readonly chunk: Chunk;
   readonly score: number;
   /** 1-based rank in the candidate list. */
   readonly rank: number;
+  /** Per-term breakdown that sums to `score`, when the retriever can explain itself. */
+  readonly breakdown?: readonly TermContribution[];
 }
 
 /**
@@ -150,6 +161,8 @@ export interface ScoredChunk {
  */
 export interface RetrievalResult {
   readonly query: string;
+  /** The query as the retriever saw it after normalisation (e.g. lower-cased, stemmed terms). */
+  readonly queryTerms?: readonly string[];
   readonly candidates: readonly ScoredChunk[];
 }
 

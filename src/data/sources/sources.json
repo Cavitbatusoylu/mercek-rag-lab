@@ -1,0 +1,29 @@
+[
+  {
+    "id": "bal-arisi",
+    "title": "Bal arısı kolonisinin yaşamı",
+    "type": "text",
+    "fileName": "bal-arisi-kolonisi.txt",
+    "date": "2026-02-10",
+    "tags": ["biyoloji", "arıcılık", "genel bilgi"],
+    "description": "Bal arısı kolonisinin yapısını, bal yapımını ve kolonileri tehdit eden zararlıları anlatan kısa bir bilgi metni."
+  },
+  {
+    "id": "kooperatif-el-kitabi",
+    "title": "Yelkaya Arıcılık Kooperatifi üye el kitabı",
+    "type": "markdown",
+    "fileName": "kooperatif-el-kitabi.md",
+    "date": "2026-01-20",
+    "tags": ["kooperatif", "kurallar", "kurgusal"],
+    "description": "Kurgusal bir arıcılık kooperatifinin üyelik, bal teslimi, kayıt ve ekipman kurallarını özetleyen başlıklı belge."
+  },
+  {
+    "id": "kovan-denetimleri",
+    "title": "Kovan denetim kayıtları (2026 ilkbahar ve yaz)",
+    "type": "csv",
+    "fileName": "kovan-denetimleri.csv",
+    "date": "2026-07-05",
+    "tags": ["kayıt", "tablo", "kurgusal"],
+    "description": "Kurgusal kooperatife ait kovanların denetim tablosu: ana arı durumu, çerçeve sayısı, varroa oranı ve tahmini bal miktarı."
+  }
+]

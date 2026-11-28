@@ -1,0 +1,21 @@
+kovan_no,tarih,mevki,ana_ari,cerceve,varroa_yuzde,tahmini_bal_kg,not
+YK-01,2026-04-12,Çamlıtepe,var,7,0.8,4,Bahar gelişimi iyi
+YK-02,2026-04-12,Çamlıtepe,var,6,1.1,3,
+YK-03,2026-04-12,Çamlıtepe,yok,4,1.9,1,"Ana arı kaybı, yeni ana verildi"
+YK-04,2026-04-13,Dere Boyu,var,8,0.5,5,Güçlü koloni
+YK-05,2026-04-13,Dere Boyu,var,5,2.4,2,Varroa takibi gerekiyor
+YK-06,2026-04-13,Kıraç Bayır,var,6,0.9,3,
+YK-07,2026-05-18,Çamlıtepe,var,9,1.2,8,Oğul belirtisi; ballık eklendi
+YK-08,2026-05-18,Dere Boyu,var,10,0.7,11,En verimli kovan
+YK-09,2026-05-18,Dere Boyu,var,7,3.4,6,"İlaçlama takvimi istendi, varroa yüksek"
+YK-03,2026-05-19,Çamlıtepe,var,6,1.5,3,Yeni ana arı kabul edildi
+YK-05,2026-05-19,Dere Boyu,var,6,3.1,4,Varroa eşiği aşıldı
+YK-10,2026-05-20,Kıraç Bayır,yok,3,0.6,0,Koloni zayıf; birleştirme önerildi
+YK-01,2026-06-14,Çamlıtepe,var,10,1.0,12,
+YK-07,2026-06-14,Çamlıtepe,var,10,1.3,9,Oğul verdi
+YK-08,2026-06-15,Dere Boyu,var,10,0.9,16,
+YK-04,2026-06-15,Dere Boyu,var,9,0.6,13,Sakin ve verimli
+YK-06,2026-06-16,Kıraç Bayır,var,7,1.8,7,
+YK-09,2026-06-16,Dere Boyu,var,8,1.4,9,İlaçlama sonrası düşüş
+YK-05,2026-07-05,Dere Boyu,var,7,1.2,8,İlaçlama sonrası iyileşme
+YK-02,2026-07-05,Çamlıtepe,var,8,1.0,10,

@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { CloseIcon } from './icons';
 
 export interface DrawerProps {
@@ -7,14 +7,19 @@ export interface DrawerProps {
   onOpenChange: (open: boolean) => void;
   side: 'left' | 'right';
   title: string;
+  /**
+   * Element that receives focus when the drawer closes. The drawer is
+   * controlled (no Radix Trigger), so Radix cannot restore focus by itself.
+   */
+  returnFocusRef: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
 /**
  * Modal side sheet used on narrow screens. Radix handles focus trapping,
- * Escape, scroll locking and restoring focus to the trigger.
+ * Escape and scroll locking; focus is returned to `returnFocusRef` on close.
  */
-export function Drawer({ open, onOpenChange, side, title, children }: DrawerProps) {
+export function Drawer({ open, onOpenChange, side, title, returnFocusRef, children }: DrawerProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -22,6 +27,10 @@ export function Drawer({ open, onOpenChange, side, title, children }: DrawerProp
         <Dialog.Content
           data-side={side}
           aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            returnFocusRef.current?.focus({ preventScroll: true });
+          }}
           className={
             'mk-drawer fixed inset-y-0 z-50 flex w-[min(22rem,88vw)] flex-col border-line bg-raised shadow-drawer ' +
             (side === 'left' ? 'left-0 border-r' : 'right-0 border-l')

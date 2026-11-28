@@ -15,13 +15,15 @@ export function App() {
     if (redirectTo) navigate(redirectTo, { query, replace: true });
   }, [redirectTo, query]);
 
-  if (resolution.kind === 'redirect') return null;
+  // While the URL is being rewritten, render the target directly so the shell
+  // stays mounted (no blank frame, no lost drawer or focus state).
+  const target = redirectTo ? resolveRoute(redirectTo, ROUTES) : resolution;
 
-  if (resolution.kind === 'not-found') {
-    return <AppShell path={resolution.path} title="Sayfa bulunamadı" Page={NotFoundPage} />;
+  if (target.kind !== 'page') {
+    return <AppShell path={path} title="Sayfa bulunamadı" Page={NotFoundPage} />;
   }
 
-  const { route } = resolution;
+  const { route } = target;
   return (
     <AppShell path={route.path} title={route.title} Page={route.Page} Inspector={route.Inspector} />
   );

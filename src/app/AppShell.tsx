@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { formatHash } from '../lib/router/hash';
 import { MEDIA, useMediaQuery } from '../lib/useMediaQuery';
 import { BrandMark } from '../ui/BrandMark';
@@ -33,6 +40,23 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel }: AppS
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
+  // Where focus goes when each drawer closes: the button that opened it, or
+  // <main> when the drawer was closed by following a navigation link.
+  const navReturnFocus = useRef<HTMLElement | null>(null);
+  const inspectorReturnFocus = useRef<HTMLElement | null>(null);
+
+  const openNav = (event: MouseEvent<HTMLButtonElement>) => {
+    navReturnFocus.current = event.currentTarget;
+    setNavOpen(true);
+  };
+  const openInspector = (event: MouseEvent<HTMLButtonElement>) => {
+    inspectorReturnFocus.current = event.currentTarget;
+    setInspectorOpen(true);
+  };
+  const closeNavAfterNavigation = () => {
+    navReturnFocus.current = mainRef.current;
+    setNavOpen(false);
+  };
 
   // A drawer that becomes docked on resize must not reappear later.
   useEffect(() => {
@@ -79,7 +103,7 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel }: AppS
               size="sm"
               variant="ghost"
               aria-haspopup="dialog"
-              onClick={() => setInspectorOpen(true)}
+              onClick={openInspector}
             >
               <PanelRightIcon className="text-base" />
               Yan panel
@@ -123,23 +147,30 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel }: AppS
 
       {!navDocked && (
         <div className="grid h-(--mk-bottombar-height) shrink-0 grid-cols-2 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
-          <BottomBarButton label="Menü" onClick={() => setNavOpen(true)}>
+          <BottomBarButton label="Menü" onClick={openNav}>
             <MenuIcon />
           </BottomBarButton>
-          <BottomBarButton label="Yan panel" onClick={() => setInspectorOpen(true)}>
+          <BottomBarButton label="Yan panel" onClick={openInspector}>
             <PanelRightIcon />
           </BottomBarButton>
         </div>
       )}
 
-      <Drawer open={navOpen && !navDocked} onOpenChange={setNavOpen} side="left" title="Gezinme">
-        <NavPanel currentPath={path} onNavigate={() => setNavOpen(false)} />
+      <Drawer
+        open={navOpen && !navDocked}
+        onOpenChange={setNavOpen}
+        side="left"
+        title="Gezinme"
+        returnFocusRef={navReturnFocus}
+      >
+        <NavPanel currentPath={path} onNavigate={closeNavAfterNavigation} />
       </Drawer>
       <Drawer
         open={inspectorOpen && !inspectorDocked}
         onOpenChange={setInspectorOpen}
         side="right"
         title={INSPECTOR_TITLE}
+        returnFocusRef={inspectorReturnFocus}
       >
         <Inspector />
       </Drawer>
@@ -153,7 +184,7 @@ function BottomBarButton({
   children,
 }: {
   label: string;
-  onClick: () => void;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   children: ReactNode;
 }) {
   return (

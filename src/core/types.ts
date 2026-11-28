@@ -1,0 +1,228 @@
+/**
+ * Core data model shared by every pipeline stage.
+ *
+ * Offsets convention (used everywhere in this file):
+ *   - Offsets are JavaScript string indices (UTF-16 code units) into the
+ *     canonical text of a source (see src/data/text.ts).
+ *   - Ranges are half-open: [start, end).
+ * Turkish letters are all in the Basic Multilingual Plane, so for the
+ * sample data a code unit is also a character.
+ */
+
+/** How a component is implemented; shown as a label on every component. */
+export type ImplementationKind = 'simulation' | 'real';
+
+export interface CharRange {
+  readonly start: number;
+  readonly end: number;
+}
+
+// ---------------------------------------------------------------------------
+// Sources
+// ---------------------------------------------------------------------------
+
+export type SourceType = 'text' | 'markdown' | 'csv';
+export type SourceId = string;
+
+export interface SourceDocument {
+  readonly id: SourceId;
+  readonly title: string;
+  readonly type: SourceType;
+  readonly fileName: string;
+  /** ISO date (YYYY-MM-DD) of the document. */
+  readonly date: string;
+  readonly tags: readonly string[];
+  readonly description: string;
+  /** Canonical text. Every CharRange about this source points into it. */
+  readonly text: string;
+}
+
+/** Structure a Loader extracts; offsets point into `source.text`. */
+export interface DocumentStructure {
+  /** Offset at which each line starts; line n (1-based) starts at lineStarts[n - 1]. */
+  readonly lineStarts: readonly number[];
+  /** Markdown heading sections, in document order. Empty for other types. */
+  readonly sections: readonly DocumentSection[];
+  /** CSV data rows (header excluded), in file order. Empty for other types. */
+  readonly rows: readonly TableRow[];
+}
+
+export interface DocumentSection {
+  /** Heading texts from the top level down to this section. */
+  readonly headingPath: readonly string[];
+  /** Heading level, 1 for "#". */
+  readonly level: number;
+  /** From the start of the heading line to the start of the next heading of any level. */
+  readonly range: CharRange;
+}
+
+export interface TableRow {
+  /** 1-based data row number (the header row is not counted). */
+  readonly rowNumber: number;
+  readonly range: CharRange;
+  readonly cells: Readonly<Record<string, string>>;
+}
+
+export interface LoadedDocument {
+  readonly source: SourceDocument;
+  readonly structure: DocumentStructure;
+}
+
+// ---------------------------------------------------------------------------
+// Chunks
+// ---------------------------------------------------------------------------
+
+export type ChunkId = string;
+
+/** Where a chunk sits in its source. Lines are 1-based and inclusive. */
+export interface SourceLocation {
+  readonly lineStart: number;
+  readonly lineEnd: number;
+  /** Page number for paginated sources (e.g. PDF). Not used by v0.1 sources. */
+  readonly page?: number;
+  /** Heading path of the Markdown section the chunk starts in. */
+  readonly section?: readonly string[];
+  /** 1-based CSV data rows covered by the chunk, inclusive. */
+  readonly rowStart?: number;
+  readonly rowEnd?: number;
+}
+
+export interface ChunkMetadata {
+  readonly sourceId: SourceId;
+  readonly sourceType: SourceType;
+  readonly sourceTitle: string;
+  readonly location: SourceLocation;
+  readonly date: string;
+  readonly tags: readonly string[];
+  /** Invariant: chunk.text === source.text.slice(range.start, range.end). */
+  readonly range: CharRange;
+}
+
+export interface Chunk {
+  readonly id: ChunkId;
+  /** Position of the chunk within its source, starting at 0. */
+  readonly index: number;
+  readonly text: string;
+  readonly metadata: ChunkMetadata;
+}
+
+// ---------------------------------------------------------------------------
+// Tokens
+// ---------------------------------------------------------------------------
+
+export interface Token {
+  /** Token as produced by the tokenizer (may differ from the surface text, e.g. a BPE piece). */
+  readonly text: string;
+  /** Span of the input text this token came from. */
+  readonly range: CharRange;
+  /** Vocabulary id, for tokenizers that have a vocabulary. */
+  readonly id?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Retrieval
+// ---------------------------------------------------------------------------
+
+export interface ScoredChunk {
+  readonly chunk: Chunk;
+  readonly score: number;
+  /** 1-based rank in the candidate list. */
+  readonly rank: number;
+}
+
+/**
+ * The full candidate list for a query.
+ *
+ * Contract: `candidates` holds every chunk the retriever considers a match
+ * (for lexical retrievers: score > 0), sorted by score, highest first, with
+ * ties broken by source order. The top-k results are the first k
+ * candidates. Diagnosis relies on this to tell "never retrieved" apart from
+ * "retrieved but ranked below k".
+ */
+export interface RetrievalResult {
+  readonly query: string;
+  readonly candidates: readonly ScoredChunk[];
+}
+
+// ---------------------------------------------------------------------------
+// Evaluation set
+// ---------------------------------------------------------------------------
+
+/** A span of a source that contains (part of) the answer. */
+export interface EvidenceSpan extends CharRange {
+  readonly sourceId: SourceId;
+  /** Exact text of the span; must equal source.text.slice(start, end). */
+  readonly quote: string;
+}
+
+export const QUESTION_TAGS = [
+  'lexical',
+  'morphology',
+  'casing',
+  'diacritics',
+  'paraphrase',
+  'numeric',
+  'table',
+  'multi-evidence',
+  'cross-source',
+  'unanswerable',
+] as const;
+
+export type QuestionTag = (typeof QUESTION_TAGS)[number];
+
+export interface EvalQuestion {
+  readonly id: string;
+  readonly question: string;
+  /** False when the sources do not contain the answer. */
+  readonly answerable: boolean;
+  /** Short reference answer written by hand; null when not answerable. */
+  readonly answer: string | null;
+  /** Empty if and only if the question is not answerable. */
+  readonly evidence: readonly EvidenceSpan[];
+  readonly tags: readonly QuestionTag[];
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline stages and diagnosis
+// ---------------------------------------------------------------------------
+
+export const PIPELINE_STAGES = [
+  'loading',
+  'chunking',
+  'tokenization',
+  'retrieval',
+  'ranking',
+  'evaluation',
+] as const;
+
+export type PipelineStageId = (typeof PIPELINE_STAGES)[number];
+
+/**
+ * Outcome classes for one question (or one evidence span of it).
+ *   found               the evidence is covered by a chunk in the top-k
+ *   truncated           no chunk covers enough of the evidence span (chunking)
+ *   not-retrieved       a covering chunk exists but is not a candidate (retrieval)
+ *   ranked-out          a covering chunk is a candidate but ranked below k (ranking)
+ *   correctly-abstained unanswerable question, system said "not enough information"
+ *   false-evidence      unanswerable question, system still presented chunks as evidence
+ */
+export type DiagnosisCode =
+  | 'found'
+  | 'truncated'
+  | 'not-retrieved'
+  | 'ranked-out'
+  | 'correctly-abstained'
+  | 'false-evidence';
+
+export interface Diagnosis {
+  readonly ruleId: string;
+  readonly code: DiagnosisCode;
+  /** The stage the UI should highlight. */
+  readonly stage: PipelineStageId;
+  /** Index into question.evidence, or null for question-level outcomes. */
+  readonly evidenceIndex: number | null;
+  /** One-sentence Turkish explanation shown to the learner. */
+  readonly summary: string;
+  /** The computed values the summary is based on (e.g. coverage, rank). */
+  readonly facts: Readonly<Record<string, number | string | null>>;
+}

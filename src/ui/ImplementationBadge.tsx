@@ -1,9 +1,12 @@
+import type { ImplementationKind } from '../core/types';
+
+export type { ImplementationKind };
+
 /**
  * Every component in the lab carries one of these labels. The two kinds are
  * told apart by shape (dashed vs. solid outline, hollow vs. filled dot), not
  * only by colour.
  */
-export type ImplementationKind = 'simulation' | 'real';
 
 export const IMPLEMENTATION_COPY: Record<ImplementationKind, { label: string; definition: string }> = {
   simulation: {

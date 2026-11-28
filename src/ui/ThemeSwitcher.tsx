@@ -1,0 +1,48 @@
+import type { ComponentType, SVGProps } from 'react';
+import { useTheme } from '../lib/theme/ThemeProvider';
+import type { ThemePreference } from '../lib/theme/theme';
+import { MonitorIcon, MoonIcon, SunIcon } from './icons';
+
+const OPTIONS: ReadonlyArray<{
+  value: ThemePreference;
+  label: string;
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
+}> = [
+  { value: 'system', label: 'Sistem ayarını izle', Icon: MonitorIcon },
+  { value: 'light', label: 'Açık tema', Icon: SunIcon },
+  { value: 'dark', label: 'Koyu tema', Icon: MoonIcon },
+];
+
+/** Native radio group: arrow keys move between options without extra code. */
+export function ThemeSwitcher() {
+  const { preference, setPreference } = useTheme();
+
+  return (
+    <fieldset className="flex items-center rounded-md border border-line-strong p-0.5">
+      <legend className="sr-only">Tema</legend>
+      {OPTIONS.map(({ value, label, Icon }) => (
+        <label
+          key={value}
+          title={label}
+          className={
+            'grid size-8 cursor-pointer place-items-center rounded-sm text-base text-ink-muted ' +
+            'transition-colors duration-(--mk-duration-fast) hover:text-ink ' +
+            'has-checked:bg-accent-soft has-checked:text-accent ' +
+            'has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-focus'
+          }
+        >
+          <input
+            type="radio"
+            name="mk-theme"
+            value={value}
+            checked={preference === value}
+            onChange={() => setPreference(value)}
+            className="sr-only"
+          />
+          <Icon />
+          <span className="sr-only">{label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}

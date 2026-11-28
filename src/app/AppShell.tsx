@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { formatHash } from '../lib/router/hash';
+import { MEDIA, useMediaQuery } from '../lib/useMediaQuery';
+import { BrandMark } from '../ui/BrandMark';
+import { Button } from '../ui/Button';
+import { Drawer } from '../ui/Drawer';
+import { MenuIcon, PanelRightIcon } from '../ui/icons';
+import { ThemeSwitcher } from '../ui/ThemeSwitcher';
+import { InspectorPanel } from './InspectorPanel';
+import { NavPanel } from './NavPanel';
+import { HOME_PATH } from './routes';
+
+const APP_NAME = 'Mercek RAG Lab';
+const INSPECTOR_TITLE = 'Kanıtlar, ayarlar ve açıklamalar';
+
+interface AppShellProps {
+  path: string;
+  title: string;
+  Page: ComponentType;
+  Inspector?: ComponentType | undefined;
+}
+
+/**
+ * Three-panel layout.
+ *   >= 80rem : navigation | content | inspector
+ *   >= 48rem : navigation | content   (inspector opens as a drawer)
+ *   <  48rem : content + bottom bar   (both side panels open as drawers)
+ */
+export function AppShell({ path, title, Page, Inspector = InspectorPanel }: AppShellProps) {
+  const navDocked = useMediaQuery(MEDIA.navDocked);
+  const inspectorDocked = useMediaQuery(MEDIA.inspectorDocked);
+  const [navOpen, setNavOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const firstRender = useRef(true);
+
+  // A drawer that becomes docked on resize must not reappear later.
+  useEffect(() => {
+    if (navDocked) setNavOpen(false);
+  }, [navDocked]);
+  useEffect(() => {
+    if (inspectorDocked) setInspectorOpen(false);
+  }, [inspectorDocked]);
+
+  // Route change: update the title and move focus to the new content so
+  // screen-reader and keyboard users land at the start of the page.
+  useEffect(() => {
+    document.title = `${title} | ${APP_NAME}`;
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    mainRef.current?.focus({ preventScroll: true });
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [path, title]);
+
+  return (
+    <div className="flex h-dvh flex-col bg-canvas text-ink">
+      <a
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-raised focus:px-3 focus:py-2 focus:text-sm focus:font-medium"
+      >
+        Ana içeriğe geç
+      </a>
+
+      <header className="flex h-(--mk-topbar-height) shrink-0 items-center gap-3 border-b border-line bg-surface px-3 md:px-4">
+        <a href={formatHash(HOME_PATH)} className="flex items-center gap-2 rounded-sm">
+          <BrandMark className="size-6" />
+          <span className="text-base font-semibold">Mercek</span>
+          <span className="text-base text-ink-muted">RAG Lab</span>
+        </a>
+        <div className="ml-auto flex items-center gap-2">
+          {navDocked && !inspectorDocked && (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-haspopup="dialog"
+              onClick={() => setInspectorOpen(true)}
+            >
+              <PanelRightIcon className="text-base" />
+              Yan panel
+            </Button>
+          )}
+          <ThemeSwitcher />
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        {navDocked && (
+          <aside
+            aria-label="Gezinme paneli"
+            className="w-(--mk-nav-width) shrink-0 overflow-y-auto border-r border-line bg-surface"
+          >
+            <NavPanel currentPath={path} />
+          </aside>
+        )}
+
+        <main
+          id="main"
+          ref={mainRef}
+          tabIndex={-1}
+          aria-labelledby="page-title"
+          className="min-w-0 flex-1 overflow-y-auto outline-none"
+        >
+          <div className="mx-auto max-w-(--mk-measure) px-4 py-8 md:px-8 md:py-12">
+            <Page />
+          </div>
+        </main>
+
+        {inspectorDocked && (
+          <aside
+            aria-label={INSPECTOR_TITLE}
+            className="w-(--mk-inspector-width) shrink-0 overflow-y-auto border-l border-line bg-surface"
+          >
+            <Inspector />
+          </aside>
+        )}
+      </div>
+
+      {!navDocked && (
+        <div className="grid h-(--mk-bottombar-height) shrink-0 grid-cols-2 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+          <BottomBarButton label="Menü" onClick={() => setNavOpen(true)}>
+            <MenuIcon />
+          </BottomBarButton>
+          <BottomBarButton label="Yan panel" onClick={() => setInspectorOpen(true)}>
+            <PanelRightIcon />
+          </BottomBarButton>
+        </div>
+      )}
+
+      <Drawer open={navOpen && !navDocked} onOpenChange={setNavOpen} side="left" title="Gezinme">
+        <NavPanel currentPath={path} onNavigate={() => setNavOpen(false)} />
+      </Drawer>
+      <Drawer
+        open={inspectorOpen && !inspectorDocked}
+        onOpenChange={setInspectorOpen}
+        side="right"
+        title={INSPECTOR_TITLE}
+      >
+        <Inspector />
+      </Drawer>
+    </div>
+  );
+}
+
+function BottomBarButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={onClick}
+      className="flex flex-col items-center justify-center gap-0.5 text-xs text-ink-muted hover:text-ink [&>svg]:text-xl"
+    >
+      {children}
+      {label}
+    </button>
+  );
+}

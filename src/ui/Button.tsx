@@ -1,0 +1,39 @@
+import type { ButtonHTMLAttributes } from 'react';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonSize = 'sm' | 'md';
+
+const BASE =
+  'inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-md font-medium ' +
+  'transition-colors duration-(--mk-duration-fast) ease-(--mk-ease-standard) ' +
+  'disabled:cursor-not-allowed disabled:opacity-50';
+
+const VARIANTS: Record<ButtonVariant, string> = {
+  // Hover mixes the accent toward the ink colour, which raises contrast in
+  // both themes instead of washing the button out.
+  primary:
+    'bg-accent text-on-accent hover:bg-[color-mix(in_oklab,var(--mk-accent)_84%,var(--mk-ink))]',
+  secondary: 'border border-line-strong text-ink hover:bg-sunken',
+  ghost: 'text-ink-muted hover:bg-sunken hover:text-ink',
+};
+
+const SIZES: Record<ButtonSize, string> = {
+  sm: 'h-8 px-3 text-sm',
+  md: 'h-10 px-4 text-sm',
+};
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+}
+
+export function Button({
+  variant = 'secondary',
+  size = 'md',
+  className,
+  type = 'button',
+  ...props
+}: ButtonProps) {
+  const classes = [BASE, VARIANTS[variant], SIZES[size], className].filter(Boolean).join(' ');
+  return <button type={type} className={classes} {...props} />;
+}

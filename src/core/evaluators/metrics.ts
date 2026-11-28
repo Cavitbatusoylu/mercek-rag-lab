@@ -79,7 +79,7 @@ export const recallEvaluator: Evaluator = {
   id: 'recall-at-k',
   label: 'Recall@k',
   description:
-    'İlgili parçaların ne kadarının ilk k sonuç içinde bulunduğu. 1, ilgili parçaların hepsinin ilk k sonuçta olduğu anlamına gelir; sıralamanın kendisine bakmaz.',
+    'İlgili parçaların ne kadarının ilk k sonuç içinde bulunduğu. 1, ilgili parçaların hepsinin ilk k sonuçta olduğu anlamına gelir; sıralamanın kendisine bakmaz. Örtüşen parçalarda aynı kanıtı iki parça kapsayabilir; ikisi de ilgili sayılır, bu yüzden kanıt bulunduğu hâlde Recall 1’in altında kalabilir.',
   implementation: 'real',
   params: [K_PARAM],
   evaluate(input, values) {
@@ -91,7 +91,7 @@ export const mrrEvaluator: Evaluator = {
   id: 'mrr',
   label: 'MRR',
   description:
-    'İlk ilgili parçanın sırasının tersi (1/sıra), sorular üzerinden ortalaması alınır. İlk ilgili sonuç birinci sıradaysa 1, ikinci sıradaysa 0,5 olur; hiç getirilmemişse 0.',
+    'İlk ilgili parçanın sırasının tersi (1/sıra), sorular üzerinden ortalaması alınır. İlk ilgili sonuç birinci sıradaysa 1, ikinci sıradaysa 0,5 olur; hiç getirilmemişse 0. k ile sınırlı değildir: ilk k sonucun dışında kalan ilgili parçayı da sayar, böylece ne kadar aşağıda kaldığını gösterir.',
   implementation: 'real',
   params: [],
   evaluate: (input) => reciprocalRank(input),

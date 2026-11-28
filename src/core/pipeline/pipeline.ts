@@ -96,7 +96,7 @@ export function prepareCorpus(
         component: ref(retriever),
         params: config.retriever.params,
         input: { chunks: chunking.value },
-        output: { indexedChunks: chunking.value.length },
+        output: { indexedChunks: chunking.value.length, stats: indexing.value.stats ?? null },
         durationMs: indexing.durationMs,
       },
     },

@@ -89,6 +89,7 @@ export function buildBm25Index(chunks: readonly Chunk[], options: Bm25Options): 
   }
 
   return {
+    stats: { documents: totalDocuments, averageTerms: averageLength, vocabularySize: documentFrequency.size },
     search(query) {
       const queryTerms = [...new Set(analyze(query, options).map((t) => t.term))];
       const scored: Omit<ScoredChunk, 'rank'>[] = [];

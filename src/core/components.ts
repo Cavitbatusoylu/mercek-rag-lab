@@ -76,6 +76,16 @@ export interface Retriever extends ComponentInfo {
 export interface RetrieverIndex {
   /** Returns the full candidate list; see the RetrievalResult contract. */
   search(query: string): RetrievalResult;
+  /** Facts about the built index, for retrievers that can report them. */
+  readonly stats?: IndexStats;
+}
+
+export interface IndexStats {
+  readonly documents: number;
+  /** Mean number of terms per indexed chunk. */
+  readonly averageTerms: number;
+  /** Number of distinct terms after analysis. */
+  readonly vocabularySize: number;
 }
 
 /**

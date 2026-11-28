@@ -62,6 +62,8 @@ describe('corpus trace', () => {
     const counts = Object.values(chunking.output.chunksPerSource).reduce((a, b) => a + b, 0);
     expect(counts).toBe(chunking.output.chunks.length);
     expect(indexing.output.indexedChunks).toBe(chunking.output.chunks.length);
+    expect(indexing.output.stats?.documents).toBe(chunking.output.chunks.length);
+    expect(indexing.output.stats?.vocabularySize).toBeGreaterThan(100);
     expect(loading.output.documents.find((d) => d.document.source.type === 'csv')?.rows).toBe(20);
   });
 });
@@ -115,11 +117,34 @@ describe('question traces on the real data', () => {
     expect(code({ ...STRUCTURAL, minScore: 20 }, 'q11')).toEqual(['wrongly-abstained']);
   });
 
+  it('MRR looks past k while Recall@k and nDCG@k do not (q22, k = 1)', () => {
+    const trace = runQuestion(prepare({ ...STRUCTURAL, k: 1, minScore: 0 }), q('q22'));
+    const ranks = trace.evaluation.output.diagnoses.map((d) => [d.code, d.facts.rank]);
+    expect(ranks[0]).toEqual(['ranked-out', 3]);
+    const values = Object.fromEntries(trace.evaluation.output.metrics.map((m) => [m.evaluator.id, m.value]));
+    expect(values['recall-at-k']).toBe(0);
+    expect(values['ndcg-at-k']).toBe(0);
+    expect(values.mrr).toBeCloseTo(1 / 3, 12);
+  });
+
   it('unanswerable questions: false-evidence or correctly-abstained depending on the threshold', () => {
     expect(code({ ...STRUCTURAL, minScore: 0 }, 'q30')).toEqual(['false-evidence']);
     expect(code({ ...STRUCTURAL, minScore: 20 }, 'q30')).toEqual(['correctly-abstained']);
     const trace = runQuestion(prepare(STRUCTURAL), q('q30'));
     for (const metric of trace.evaluation.output.metrics) expect(metric.value).toBeNull();
+  });
+});
+
+describe('abstention threshold (backs the README claim)', () => {
+  it.each([
+    ['default settings', {}],
+    ['structural chunking', STRUCTURAL],
+  ])('no threshold separates answerable from unanswerable questions with %s', (_label, config) => {
+    const corpus = prepare({ ...(config as object), minScore: 0 });
+    const top = (question: EvalQuestion) => runQuery(corpus, question.question).ranking.output.topScore ?? 0;
+    const answerable = EVAL_SET.filter((question) => question.answerable).map(top);
+    const unanswerable = EVAL_SET.filter((question) => !question.answerable).map(top);
+    expect(Math.max(...unanswerable)).toBeGreaterThan(Math.min(...answerable));
   });
 });
 

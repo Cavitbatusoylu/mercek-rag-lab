@@ -1,4 +1,4 @@
-import type { EvaluationInput } from '../components';
+import type { EvaluationInput, IndexStats } from '../components';
 import type { ParamValues } from '../params';
 import type {
   Chunk,
@@ -53,7 +53,11 @@ export interface CorpusTrace {
     { readonly documents: readonly LoadedDocument[] },
     { readonly chunks: readonly Chunk[]; readonly chunksPerSource: Readonly<Record<string, number>> }
   >;
-  readonly indexing: StageTrace<{ readonly chunks: readonly Chunk[] }, { readonly indexedChunks: number }>;
+  /** Building the retriever's index; part of the retrieval stage. */
+  readonly indexing: StageTrace<
+    { readonly chunks: readonly Chunk[] },
+    { readonly indexedChunks: number; readonly stats: IndexStats | null }
+  >;
 }
 
 export interface RankingOutput {

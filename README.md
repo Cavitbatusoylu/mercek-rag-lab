@@ -163,12 +163,21 @@ Tanımlar:
   kanıt “hiçbir sıralamada bulunamayacak bir ilgili öğe” olarak sayılır. Böylece parçalamanın
   böldüğü kanıt, sorunun sessizce “tanımsız” olmasına değil, metriklerin düşmesine yol açar.
 - **“Yeterli bilgi yok”:** En iyi adayın skoru eşiğin (varsayılan 3,0) altındaysa sistem hiç
-  parça sunmaz. Bu basit bir skor eşiğidir ve hatasız değildir: örnek veride cevaplanabilir
-  ve cevapsız soruların en iyi skorları çakışır, bu yüzden hiçbir eşik iki grubu tam ayıramaz.
-  Sözcük tabanlı aramanın bu sınırı laboratuvarda görünür kılınacaktır.
-- Metrikler sistemin sunduğu listeye göre hesaplanır; sistem “yeterli bilgi yok” dediyse liste
-  boştur. Ortalamalar, metriğin tanımlı olduğu sorular üzerinden alınır ve her metrik ayrı
-  raporlanır.
+  parça sunmaz. Bu basit bir skor eşiğidir ve hatasız değildir: örnek veride, hem varsayılan
+  ayarlarla hem yapısal parçalamayla, cevapsız soruların en yüksek skoru cevaplanabilir
+  soruların en düşük skorundan büyüktür. Yani hiçbir eşik iki grubu tam ayıramaz (bunu bir
+  test doğrular). Sözcük tabanlı aramanın bu sınırı laboratuvarda görünür kılınacaktır.
+- Recall@k ve nDCG@k sistemin sunduğu ilk k sonuca bakar. MRR k ile sınırlı değildir: tüm aday
+  listesine bakar ve ilgili parçanın ne kadar aşağıda kaldığını gösterir. Sistem “yeterli bilgi
+  yok” dediyse sunulan liste boştur ve üçü de 0 olur. Ortalamalar, metriğin tanımlı olduğu
+  sorular üzerinden alınır ve her metrik ayrı raporlanır.
+- **Teşhis kanıta, Recall parçalara bakar.** Örtüşen parçalarda aynı kanıtı iki parça birden
+  kapsayabilir; ikisi de ilgili sayılır. Bu yüzden teşhis bir kanıt için “bulundu” derken
+  Recall@k 1’in altında kalabilir: öteki kapsayan parça ilk k sonucun dışındadır.
+- Sorgu analizi (küçük harf, aksan katlama, ek kırpma) getirim aşamasının içinde yapılır; sonucu
+  getirim çıktısındaki sorgu terimleridir. Dizinleme de getirim aşamasının parçası olarak
+  kaydedilir ve dizin istatistiklerini (parça sayısı, ortalama terim sayısı, sözlük büyüklüğü)
+  içerir.
 
 ### Hata teşhisi (kural tabanlı, dil modeli yok)
 

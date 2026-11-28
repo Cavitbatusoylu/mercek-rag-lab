@@ -40,8 +40,8 @@ export const NAVIGATION: readonly NavGroup[] = [
     id: 'lab',
     label: 'Laboratuvar',
     items: [
-      { id: 'pipeline', label: 'Boru hattı', path: '/lab/pipeline', status: 'planned' },
-      { id: 'compare', label: 'Yan yana deney', path: '/lab/compare', status: 'planned' },
+      { id: 'pipeline', label: 'Boru hattı', path: '/lab/pipeline', status: 'available' },
+      { id: 'compare', label: 'Yan yana deney', path: '/lab/compare', status: 'available' },
       { id: 'turkish', label: 'Türkçe katmanı', path: '/lab/turkish', status: 'planned' },
     ],
   },

@@ -25,6 +25,6 @@ export function App() {
 
   const { route } = target;
   return (
-    <AppShell path={route.path} title={route.title} Page={route.Page} Inspector={route.Inspector} />
+    <AppShell path={route.path} title={route.title} Page={route.Page} Inspector={route.Inspector} wide={route.wide} />
   );
 }

@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import type { ReactNode, RefObject } from 'react';
+import type { Focusable } from '../app/shellContext';
 import { CloseIcon } from './icons';
 
 export interface DrawerProps {
@@ -11,7 +12,7 @@ export interface DrawerProps {
    * Element that receives focus when the drawer closes. The drawer is
    * controlled (no Radix Trigger), so Radix cannot restore focus by itself.
    */
-  returnFocusRef: RefObject<HTMLElement | null>;
+  returnFocusRef: RefObject<Focusable | null>;
   children: ReactNode;
 }
 

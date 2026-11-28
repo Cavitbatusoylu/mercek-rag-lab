@@ -116,6 +116,14 @@
     box-decoration-break: clone;
   }
 
+  /* Answers "Kaynakta göster": one short ring shows where the range landed. */
+  .mk-range-reveal {
+    animation: mk-reveal var(--mk-duration-slow) var(--mk-ease-standard) 2;
+  }
+  .mk-range:focus-visible {
+    outline-offset: 1px;
+  }
+
   /* Drawer motion: user-triggered, shows where the panel comes from. */
   .mk-scrim[data-state='open'] {
     animation: mk-fade-in var(--mk-duration-base) var(--mk-ease-standard);
@@ -137,6 +145,13 @@
   }
 }
 
+@keyframes mk-reveal {
+  50% {
+    box-shadow:
+      inset 0 -2px 0 var(--mk-accent),
+      0 0 0 3px var(--mk-accent);
+  }
+}
 @keyframes mk-fade-in {
   from {
     opacity: 0;

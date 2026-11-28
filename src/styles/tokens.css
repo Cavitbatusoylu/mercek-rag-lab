@@ -94,6 +94,7 @@
   --mk-nav-width: 15.5rem;
   --mk-inspector-width: 20rem;
   --mk-measure: 68ch; /* comfortable reading line length */
+  --mk-wide: 76rem; /* lab pages: tables and side-by-side columns */
 }
 
 @media (prefers-reduced-motion: reduce) {

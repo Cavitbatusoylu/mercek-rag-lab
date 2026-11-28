@@ -1,5 +1,7 @@
 import {
+  Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentType,
@@ -16,6 +18,7 @@ import { ThemeSwitcher } from '../ui/ThemeSwitcher';
 import { InspectorPanel } from './InspectorPanel';
 import { NavPanel } from './NavPanel';
 import { HOME_PATH } from './routes';
+import { ShellContext, type Focusable, type ShellApi } from './shellContext';
 
 const APP_NAME = 'Mercek RAG Lab';
 const INSPECTOR_TITLE = 'Kanıtlar, ayarlar ve açıklamalar';
@@ -25,6 +28,8 @@ interface AppShellProps {
   title: string;
   Page: ComponentType;
   Inspector?: ComponentType | undefined;
+  /** Wide pages (the lab) use more of the content area than reading pages. */
+  wide?: boolean | undefined;
 }
 
 /**
@@ -33,7 +38,7 @@ interface AppShellProps {
  *   >= 48rem : navigation | content   (inspector opens as a drawer)
  *   <  48rem : content + bottom bar   (both side panels open as drawers)
  */
-export function AppShell({ path, title, Page, Inspector = InspectorPanel }: AppShellProps) {
+export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide = false }: AppShellProps) {
   const navDocked = useMediaQuery(MEDIA.navDocked);
   const inspectorDocked = useMediaQuery(MEDIA.inspectorDocked);
   const [navOpen, setNavOpen] = useState(false);
@@ -42,8 +47,20 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel }: AppS
   const firstRender = useRef(true);
   // Where focus goes when each drawer closes: the button that opened it, or
   // <main> when the drawer was closed by following a navigation link.
-  const navReturnFocus = useRef<HTMLElement | null>(null);
-  const inspectorReturnFocus = useRef<HTMLElement | null>(null);
+  const navReturnFocus = useRef<Focusable | null>(null);
+  const inspectorReturnFocus = useRef<Focusable | null>(null);
+  const inspectorIsDrawer = inspectorOpen && !inspectorDocked;
+
+  const shell = useMemo<ShellApi>(
+    () => ({
+      leaveInspector(target) {
+        if (!inspectorIsDrawer) return;
+        inspectorReturnFocus.current = target;
+        setInspectorOpen(false);
+      },
+    }),
+    [inspectorIsDrawer],
+  );
 
   const openNav = (event: MouseEvent<HTMLButtonElement>) => {
     navReturnFocus.current = event.currentTarget;
@@ -79,102 +96,123 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel }: AppS
   }, [path, title]);
 
   return (
-    <div className="flex h-dvh flex-col bg-canvas text-ink">
-      <a
-        href="#main"
-        onClick={(event) => {
-          event.preventDefault();
-          mainRef.current?.focus();
-        }}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-raised focus:px-3 focus:py-2 focus:text-sm focus:font-medium"
-      >
-        Ana içeriğe geç
-      </a>
-
-      <header className="flex h-(--mk-topbar-height) shrink-0 items-center gap-3 border-b border-line bg-surface px-3 md:px-4">
-        <a href={formatHash(HOME_PATH)} className="flex items-center gap-2 rounded-sm">
-          <BrandMark className="size-6" />
-          <span className="text-base font-semibold">Mercek</span>
-          <span className="text-base text-ink-muted">RAG Lab</span>
-        </a>
-        <div className="ml-auto flex items-center gap-2">
-          {navDocked && !inspectorDocked && (
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-haspopup="dialog"
-              onClick={openInspector}
-            >
-              <PanelRightIcon className="text-base" />
-              Yan panel
-            </Button>
-          )}
-          <ThemeSwitcher />
-        </div>
-      </header>
-
-      <div className="flex min-h-0 flex-1">
-        {navDocked && (
-          <aside
-            aria-label="Gezinme paneli"
-            className="w-(--mk-nav-width) shrink-0 overflow-y-auto border-r border-line bg-surface"
-          >
-            <NavPanel currentPath={path} />
-          </aside>
-        )}
-
-        <main
-          id="main"
-          ref={mainRef}
-          tabIndex={-1}
-          aria-labelledby="page-title"
-          className="min-w-0 flex-1 overflow-y-auto outline-none"
+    <ShellContext.Provider value={shell}>
+      <div className="flex h-dvh flex-col bg-canvas text-ink">
+        <a
+          href="#main"
+          onClick={(event) => {
+            event.preventDefault();
+            mainRef.current?.focus();
+          }}
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-raised focus:px-3 focus:py-2 focus:text-sm focus:font-medium"
         >
-          <div className="mx-auto max-w-(--mk-measure) px-4 py-8 md:px-8 md:py-12">
-            <Page />
+          Ana içeriğe geç
+        </a>
+
+        <header className="flex h-(--mk-topbar-height) shrink-0 items-center gap-3 border-b border-line bg-surface px-3 md:px-4">
+          <a href={formatHash(HOME_PATH)} className="flex items-center gap-2 rounded-sm">
+            <BrandMark className="size-6" />
+            <span className="text-base font-semibold">Mercek</span>
+            <span className="text-base text-ink-muted">RAG Lab</span>
+          </a>
+          <div className="ml-auto flex items-center gap-2">
+            {navDocked && !inspectorDocked && (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-haspopup="dialog"
+                onClick={openInspector}
+              >
+                <PanelRightIcon className="text-base" />
+                Yan panel
+              </Button>
+            )}
+            <ThemeSwitcher />
           </div>
-        </main>
+        </header>
 
-        {inspectorDocked && (
-          <aside
-            aria-label={INSPECTOR_TITLE}
-            className="w-(--mk-inspector-width) shrink-0 overflow-y-auto border-l border-line bg-surface"
+        <div className="flex min-h-0 flex-1">
+          {navDocked && (
+            <aside
+              aria-label="Gezinme paneli"
+              className="w-(--mk-nav-width) shrink-0 overflow-y-auto border-r border-line bg-surface"
+            >
+              <NavPanel currentPath={path} />
+            </aside>
+          )}
+
+          <main
+            id="main"
+            ref={mainRef}
+            tabIndex={-1}
+            aria-labelledby="page-title"
+            className="min-w-0 flex-1 overflow-y-auto outline-none"
           >
-            <Inspector />
-          </aside>
-        )}
-      </div>
+            <div
+              className={
+                'mx-auto px-4 py-8 md:px-8 ' +
+                (wide ? 'max-w-(--mk-wide) md:py-10' : 'max-w-(--mk-measure) md:py-12')
+              }
+            >
+              <Suspense fallback={<Loading />}>
+              <Page />
+            </Suspense>
+            </div>
+          </main>
 
-      {!navDocked && (
-        <div className="grid h-(--mk-bottombar-height) shrink-0 grid-cols-2 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
-          <BottomBarButton label="Menü" onClick={openNav}>
-            <MenuIcon />
-          </BottomBarButton>
-          <BottomBarButton label="Yan panel" onClick={openInspector}>
-            <PanelRightIcon />
-          </BottomBarButton>
+          {inspectorDocked && (
+            <aside
+              aria-label={INSPECTOR_TITLE}
+              className="w-(--mk-inspector-width) shrink-0 overflow-y-auto border-l border-line bg-surface"
+            >
+              <Suspense fallback={<Loading />}>
+                <Inspector />
+              </Suspense>
+            </aside>
+          )}
         </div>
-      )}
 
-      <Drawer
-        open={navOpen && !navDocked}
-        onOpenChange={setNavOpen}
-        side="left"
-        title="Gezinme"
-        returnFocusRef={navReturnFocus}
-      >
-        <NavPanel currentPath={path} onNavigate={closeNavAfterNavigation} />
-      </Drawer>
-      <Drawer
-        open={inspectorOpen && !inspectorDocked}
-        onOpenChange={setInspectorOpen}
-        side="right"
-        title={INSPECTOR_TITLE}
-        returnFocusRef={inspectorReturnFocus}
-      >
-        <Inspector />
-      </Drawer>
-    </div>
+        {!navDocked && (
+          <div className="grid h-(--mk-bottombar-height) shrink-0 grid-cols-2 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+            <BottomBarButton label="Menü" onClick={openNav}>
+              <MenuIcon />
+            </BottomBarButton>
+            <BottomBarButton label="Yan panel" onClick={openInspector}>
+              <PanelRightIcon />
+            </BottomBarButton>
+          </div>
+        )}
+
+        <Drawer
+          open={navOpen && !navDocked}
+          onOpenChange={setNavOpen}
+          side="left"
+          title="Gezinme"
+          returnFocusRef={navReturnFocus}
+        >
+          <NavPanel currentPath={path} onNavigate={closeNavAfterNavigation} />
+        </Drawer>
+        <Drawer
+          open={inspectorIsDrawer}
+          onOpenChange={setInspectorOpen}
+          side="right"
+          title={INSPECTOR_TITLE}
+          returnFocusRef={inspectorReturnFocus}
+        >
+          <Suspense fallback={<Loading />}>
+            <Inspector />
+          </Suspense>
+        </Drawer>
+      </div>
+    </ShellContext.Provider>
+  );
+}
+
+function Loading() {
+  return (
+    <p role="status" className="px-5 py-5 text-sm text-ink-muted">
+      Yükleniyor…
+    </p>
   );
 }
 

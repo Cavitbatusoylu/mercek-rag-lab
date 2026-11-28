@@ -104,6 +104,11 @@ export function QuestionPicker({ value, onChange, allowFreeText = true, idPrefix
               Çalıştır
             </Button>
           </div>
+          <p role="status" className="text-sm">
+            {value.kind === 'free'
+              ? `Çalıştırılan soru: “${value.text}”`
+              : `Aşağıdaki sonuçlar hâlâ ${value.questionId} sorusuna ait; yeni soru “Çalıştır”a basınca çalışır.`}
+          </p>
           <p className="text-xs text-ink-muted">
             Kendi sorunda getirim ve sıralama çalışır. Doğru kanıt bilinmediği için metrik ve teşhis hesaplanamaz.
           </p>

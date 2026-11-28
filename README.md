@@ -22,9 +22,10 @@ Bu bir araştırma aracı değil, bir **eğitim ürünüdür**.
 
 - **Gerçek bir dil modeli yok.** Yanıt üretilmez; laboratuvar getirme (retrieval) aşamasını
   inceler.
-- **Üretim tokenizer’ı yok.** Laboratuvardaki tokenizer’lar (kelime, karakter, küçük BPE),
+- **Üretim tokenizer’ı yok.** Çekirdekteki tokenizer’lar (kelime, karakter, küçük BPE),
   algoritmaların küçük bir örnek metin üzerinde çalışan eğitim amaçlı uygulamalarıdır ve
-  “Simülasyon” olarak etiketlenir.
+  “Simülasyon” olarak etiketlenir. Arayüzde henüz gösterilmezler; Türkçe katmanı sayfasıyla
+  (Aşama 5) gelecekler. Boru hattındaki belirteçleme, BM25’in kendi sözcük analizidir.
 
 ## Dürüstlük ilkeleri
 
@@ -153,7 +154,7 @@ Bilinen sınırlılıklar:
 Bir çalıştırma şu aşamalardan geçer: **yükleme → parçalama → dizinleme → getirim → sıralama
 (top-k ve “yeterli bilgi yok” kararı) → değerlendirme**. Her aşamanın girdisi, çıktısı,
 kullanılan bileşen, parametreleri ve süresi bir trace nesnesinde tutulur
-(`src/core/pipeline/trace.ts`); laboratuvar arayüzü bu trace’i gösterecek. Yükleme, parçalama
+(`src/core/pipeline/trace.ts`); laboratuvar arayüzü bu trace’i gösterir. Yükleme, parçalama
 ve dizinleme bir yapılandırma için bir kez yapılır; getirimden sonrası her soru için ayrı
 çalışır. Yapılandırma düz veridir (bileşen kimlikleri ve parametreler) ve bozuk ya da eksik
 girdi varsayılanlarla onarılır.
@@ -171,7 +172,7 @@ Tanımlar:
   parça sunmaz. Bu basit bir skor eşiğidir ve hatasız değildir: örnek veride, hem varsayılan
   ayarlarla hem yapısal parçalamayla, cevapsız soruların en yüksek skoru cevaplanabilir
   soruların en düşük skorundan büyüktür. Yani hiçbir eşik iki grubu tam ayıramaz (bunu bir
-  test doğrular). Sözcük tabanlı aramanın bu sınırı laboratuvarda görünür kılınacaktır.
+  test doğrular). Laboratuvarın sıralama sekmesi en iyi skoru eşikle birlikte gösterir; bu sınır orada görülebilir.
 - Recall@k ve nDCG@k sistemin sunduğu ilk k sonuca bakar. MRR k ile sınırlı değildir: tüm aday
   listesine bakar ve ilgili parçanın ne kadar aşağıda kaldığını gösterir. Sistem “yeterli bilgi
   yok” dediyse sunulan liste boştur ve üçü de 0 olur. Ortalamalar, metriğin tanımlı olduğu
@@ -210,8 +211,10 @@ tarayıcıda hesaplanır.
 
 - **Boru hattı** (`#/lab/pipeline`): değerlendirme setinden bir soru ya da serbest bir soru
   seçilir; yükleme, parçalama, getirim, sıralama ve değerlendirme aşamaları sekme olarak
-  gezilir. Her sekme o aşamanın bileşenini ve etiketini (Simülasyon / Gerçek algoritma), ölçülen
-  süresini ve çıktısını gösterir: belgeler, parçalar ve kanıtla örtüşmeleri, sorgu terimleri,
+  gezilir. Her sekme ölçülen süreyi ve çıktıyı gösterir; aşamayı bir bileşen çalıştırıyorsa
+  (yükleyiciler, parçalayıcı, BM25, metrikler, teşhis kuralları) onun etiketini de
+  (Simülasyon / Gerçek algoritma). Sıralama kararı ve değerlendirme düzeni bileşen değil, boru
+  hattının kendi mantığıdır ve öyle yazılır. Gösterilenler: belgeler, parçalar ve kanıtla örtüşmeleri, sorgu terimleri,
   BM25 skorları ve terim katkıları, eşik ve k kararı, metrikler ve teşhis. Serbest soruda doğru
   kanıt bilinmediği için metrik ve teşhis hesaplanmaz; uydurma puan gösterilmez.
 - **Yan yana deney** (`#/lab/compare`): aynı soru iki yapılandırmayla (A ve B) çalıştırılır.

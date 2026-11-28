@@ -15,6 +15,8 @@ export interface CompareLab {
   readonly report: ReportComparison;
 }
 
+const ROUTE_PATH = '/lab/compare';
+
 export function useCompareLab(): CompareLab {
   const { path, query } = useHashLocation();
   const state = useMemo(() => readCompareState(REGISTRIES, EVAL_SET, query, COMPARE_DEFAULTS), [query]);
@@ -22,6 +24,9 @@ export function useCompareLab(): CompareLab {
   // copied link reproduces this run even if a default changes later.
   const canonical = useMemo(() => writeCompareState(state).toString(), [state]);
   useEffect(() => {
+    // Only on this page's own route: while the next page loads, this one may
+    // still be mounted and must not rewrite the other page's URL.
+    if (path !== ROUTE_PATH) return;
     if (canonical !== query.toString()) navigate(path, { query: new URLSearchParams(canonical), replace: true });
   }, [canonical, query, path]);
   const update = useCallback(

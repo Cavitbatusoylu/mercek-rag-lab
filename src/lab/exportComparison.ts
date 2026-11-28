@@ -1,5 +1,5 @@
 import type { PipelineConfig } from '../core/pipeline/config';
-import { describeChunk, formatScore } from '../core/pipeline/format';
+import { describeChunk, formatScore, formatScorePair } from '../core/pipeline/format';
 import type { CoreRegistries } from '../core/registry';
 import type { CharRange, DiagnosisCode } from '../core/types';
 import type { QuestionComparison, ReportComparison, Side } from './compare';
@@ -143,8 +143,9 @@ function rankElsewhere(value: number | null | undefined): string {
 
 function resultsSection(label: string, other: string, side: ExportedSide): string[] {
   if (side.abstained) {
-    const score = side.topScore === null ? 'hiç aday yok' : `en iyi skor ${formatScore(side.topScore)}`;
-    return [`### ${label}`, '', `Sistem “yeterli bilgi yok” dedi (${score}).`];
+    const [score, threshold] = formatScorePair(side.topScore ?? 0, side.config.minScore);
+    const detail = side.topScore === null ? 'hiç aday yok' : `en iyi skor ${score}, eşik ${threshold}`;
+    return [`### ${label}`, '', `Sistem “yeterli bilgi yok” dedi (${detail}).`];
   }
   return [
     `### ${label}`,

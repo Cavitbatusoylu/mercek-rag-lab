@@ -43,6 +43,8 @@ export function StageRail({ stage, onChange, trace, questionTrace }: StageRailPr
   const tabs = useRef<Partial<Record<LabStage, HTMLButtonElement | null>>>({});
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Alt+Arrow is browser history; leave every modified key alone.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const index = LAB_STAGES.indexOf(stage);
     const target =
       event.key === 'ArrowRight' || event.key === 'ArrowDown'

@@ -18,6 +18,8 @@ export interface PipelineLab {
  * source of truth: both read it, and every change rewrites it, so what is
  * on screen is always what a copied link reproduces.
  */
+const ROUTE_PATH = '/lab/pipeline';
+
 export function usePipelineLab(): PipelineLab {
   const { path, query } = useHashLocation();
   const state = useMemo(() => readPipelineState(REGISTRIES, EVAL_SET, query), [query]);
@@ -25,6 +27,9 @@ export function usePipelineLab(): PipelineLab {
   // copied link reproduces this run even if a default changes later.
   const canonical = useMemo(() => writePipelineState(state).toString(), [state]);
   useEffect(() => {
+    // Only on this page's own route: while the next page loads, this one may
+    // still be mounted and must not rewrite the other page's URL.
+    if (path !== ROUTE_PATH) return;
     if (canonical !== query.toString()) navigate(path, { query: new URLSearchParams(canonical), replace: true });
   }, [canonical, query, path]);
   const update = useCallback(

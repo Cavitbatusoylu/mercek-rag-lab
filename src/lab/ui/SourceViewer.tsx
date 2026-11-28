@@ -71,7 +71,10 @@ export function SourceViewer() {
   const range = mark && mark.sourceId === source.id ? mark.range : null;
 
   useEffect(() => {
-    if (mark) revealSourceMark();
+    if (!mark) return;
+    // Stay on this source after the mark is cleared, instead of jumping back.
+    setChosenId(mark.sourceId);
+    revealSourceMark();
   }, [mark]);
 
   const choose = (id: string) => {
@@ -79,7 +82,10 @@ export function SourceViewer() {
     setChosenId(id);
   };
 
-  const firstMarkedLine = range ? lineAt(lineStarts, range.start) : null;
+  // The first line that actually renders part of the range (a range could start on a newline).
+  const firstMarkedLine = range
+    ? (lines.find((line) => range.start < line.end && range.end > line.start)?.number ?? lineAt(lineStarts, range.start))
+    : null;
   const lastMarkedLine = range ? lineAt(lineStarts, Math.max(range.start, range.end - 1)) : null;
 
   return (

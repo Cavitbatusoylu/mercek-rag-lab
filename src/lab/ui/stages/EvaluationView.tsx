@@ -115,7 +115,13 @@ export function EvaluationView({ trace, questionTrace, onPickQuestion }: Evaluat
                     </span>
                   </RevealEvidenceButton>
                 )}
-                {rule && <p className="text-xs text-ink-muted">Kural: {rule.description}</p>}
+                {rule && (
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+                    <span>Kural: {rule.label}</span>
+                    <ImplementationBadge kind={rule.implementation} />
+                    <span className="basis-full">{rule.description}</span>
+                  </p>
+                )}
               </li>
             );
           })}

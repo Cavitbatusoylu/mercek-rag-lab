@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PipelineConfig } from '../../core/pipeline/config';
-import { describeChunk, formatScore } from '../../core/pipeline/format';
+import { describeChunk, formatScore, formatScorePair } from '../../core/pipeline/format';
 import { PageHeader, PageSection } from '../../pages/PageParts';
 import { Button } from '../../ui/Button';
 import { ImplementationBadge } from '../../ui/ImplementationBadge';
@@ -97,12 +97,16 @@ function ResultColumn({ side, result, sameChunking }: { side: Side; result: Side
   const { abstained, topScore } = result.trace.ranking.output;
   return (
     <section aria-labelledby={`compare-results-${side}`} className="min-w-0 space-y-3">
-      <h4 id={`compare-results-${side}`} className="text-base font-semibold">
+      <h3 id={`compare-results-${side}`} className="text-base font-semibold">
         {SIDE_NAME[side]} tarafının sunduğu sonuçlar
-      </h4>
+      </h3>
       {abstained ? (
         <p className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">
-          “Yeterli bilgi yok” dedi ({topScore === null ? 'hiç aday yok' : `en iyi skor ${formatScore(topScore)}, eşik ${formatScore(result.config.minScore)}`}).
+          “Yeterli bilgi yok” dedi (
+          {topScore === null
+            ? 'hiç aday yok'
+            : (([score, threshold]) => `en iyi skor ${score}, eşik ${threshold}`)(formatScorePair(topScore, result.config.minScore))}
+          ).
         </p>
       ) : (
         <ol className="space-y-2">
@@ -112,12 +116,16 @@ function ResultColumn({ side, result, sameChunking }: { side: Side; result: Side
             return (
               <li
                 key={item.chunk.id}
-                className={'space-y-1.5 rounded-md border bg-raised p-3 text-sm ' + (moved ? 'border-line-strong' : 'border-line')}
+                className={
+                  'space-y-1.5 rounded-md border bg-raised p-3 text-sm ' +
+                  (moved ? 'border-line border-l-4 border-l-accent' : 'border-line')
+                }
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-semibold tabular-nums">{item.rank}.</span>
                   <span className="min-w-0">{describeChunk(item.chunk)}</span>
                   <RelevanceBadge gain={item.gain} />
+                  {moved && <span className="rounded-sm bg-accent-soft px-1.5 py-px text-xs font-medium text-ink">Sırası değişti</span>}
                 </div>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-ink-muted">
                   <span className="tabular-nums">skor {formatScore(item.score)}</span>
@@ -225,7 +233,7 @@ export function ComparePage() {
 
         <p className="text-sm text-ink-muted">
           {comparison.sameChunking
-            ? 'İki taraf kaynakları aynı biçimde parçalıyor, bu yüzden her parçanın diğer taraftaki sırası gösteriliyor. Kalın kenarlı sonuçların sırası değişmiş.'
+            ? 'İki taraf kaynakları aynı biçimde parçalıyor, bu yüzden her parçanın diğer taraftaki sırası gösteriliyor. Sırası değişen ya da diğer tarafta sunulmayan sonuçlar “Sırası değişti” etiketi ve sol kenar çizgisiyle işaretli.'
             : 'İki taraf kaynakları farklı parçalıyor. Aynı kimlikli parçalar farklı metinler olduğu için sıralar parça parça karşılaştırılamaz; sonuçları alakalarına (kanıtı kapsayıp kapsamadıklarına) göre karşılaştır.'}
         </p>
         <div className="grid gap-6 lg:grid-cols-2">
@@ -270,6 +278,7 @@ export function ComparePage() {
                 <th scope="col" className={TH}>Teşhis</th>
                 <th scope="col" className={`${TH} text-right`}>A</th>
                 <th scope="col" className={`${TH} text-right`}>B</th>
+                <th scope="col" className={`${TH} text-right`}>Fark (B − A)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -280,6 +289,9 @@ export function ComparePage() {
                   </th>
                   <td className={`${TD} text-right tabular-nums`}>{row.a}</td>
                   <td className={`${TD} text-right tabular-nums`}>{row.b}</td>
+                  <td className={`${TD} text-right tabular-nums ${row.a !== row.b ? 'font-semibold' : ''}`}>
+                    {row.b === row.a ? '0' : `${row.b > row.a ? '+' : '−'}${Math.abs(row.b - row.a)}`}
+                  </td>
                 </tr>
               ))}
             </tbody>

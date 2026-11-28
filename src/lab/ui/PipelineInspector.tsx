@@ -38,7 +38,7 @@ export const STAGE_NOTES: Record<LabStage, readonly string[]> = {
   ],
   ranking: [
     'Sunulan sonuç sayısı k ile, “yeterli bilgi yok” kararı eşikle belirlenir. Eşiği yükseltmek yanlış kanıt sunmayı azaltır, ama cevabı olan sorularda da susmaya yol açar.',
-    'Örnek veride hiçbir eşik değeri cevaplanabilir ve cevapsız soruları tam olarak ayırmıyor; bu sözcük tabanlı skorun bir sınırıdır.',
+    'Örnek veride, varsayılan ayarlarla da yapısal parçalamayla da hiçbir eşik değeri cevaplanabilir ve cevapsız soruları tam olarak ayırmıyor (bunu bir test doğrular). Bu, sözcük tabanlı skorun bir sınırıdır.',
   ],
   evaluation: [
     'Recall@k: ilgili parçaların ne kadarı ilk k sonuçta. MRR: ilk ilgili parçanın sırasının tersi (k ile sınırlı değil). nDCG@k: ilgili parçalar ne kadar üstte.',

@@ -1,7 +1,7 @@
 import type { DiagnosisInput, DiagnosisRule } from '../components';
 import type { Registry } from '../registry';
 import type { Diagnosis, ScoredChunk } from '../types';
-import { describeChunk, formatPercent, formatScore } from './format';
+import { describeChunk, formatPercentPair, formatScorePair } from './format';
 import { judgeEvidence, type EvidenceJudgement } from './relevance';
 
 /**
@@ -72,8 +72,9 @@ export const truncatedRule = spanRule(
     if (judgement.coveringChunks.length > 0) return null;
     const n = judgement.evidenceIndex + 1;
     const best = judgement.bestChunk;
+    const [coverageText, thresholdText] = formatPercentPair(judgement.bestCoverage, input.minCoverage);
     const summary = best
-      ? `${n}. kanıtı yeterince kapsayan parça yok. En iyi parça (${describeChunk(best)}) kanıtın ${formatPercent(judgement.bestCoverage)} kadarını içeriyor; eşik ${formatPercent(input.minCoverage)}. Parçalama kanıtı bölmüş.`
+      ? `${n}. kanıtı yeterince kapsayan parça yok. En iyi parça (${describeChunk(best)}) kanıtın ${coverageText} kadarını içeriyor; eşik ${thresholdText}. Parçalama kanıtı bölmüş.`
       : `${n}. kanıt hiçbir parçada yer almıyor.`;
     return {
       code: 'truncated',
@@ -111,10 +112,11 @@ export const wronglyAbstainedRule = spanRule(
   ({ judgement, bestCandidate }, input) => {
     if (!bestCandidate || !input.abstained) return null;
     const best = topScore(input);
+    const [scoreText, thresholdText] = formatScorePair(best ?? 0, input.minScore);
     return {
       code: 'wrongly-abstained',
       stage: 'ranking',
-      summary: `${judgement.evidenceIndex + 1}. kanıtı kapsayan parça aday listesinde ${ordinal(bestCandidate.rank)} sıradaydı, ama en iyi skor (${formatScore(best ?? 0)}) eşiğin (${formatScore(input.minScore)}) altında kaldığı için sistem “yeterli bilgi yok” dedi.`,
+      summary: `${judgement.evidenceIndex + 1}. kanıtı kapsayan parça aday listesinde ${ordinal(bestCandidate.rank)} sıradaydı, ama en iyi skor (${scoreText}) eşiğin (${thresholdText}) altında kaldığı için sistem “yeterli bilgi yok” dedi.`,
       facts: { rank: bestCandidate.rank, score: bestCandidate.score, topScore: best, minScore: input.minScore },
     };
   },
@@ -165,7 +167,8 @@ export const unanswerableRule: DiagnosisRule = {
   diagnose(input) {
     if (input.question.answerable) return [];
     const best = topScore(input);
-    const scoreText = best === null ? 'hiç aday yok' : `en iyi skor ${formatScore(best)}, eşik ${formatScore(input.minScore)}`;
+    const [bestText, thresholdText] = formatScorePair(best ?? 0, input.minScore);
+    const scoreText = best === null ? 'hiç aday yok' : `en iyi skor ${bestText}, eşik ${thresholdText}`;
     if (input.abstained) {
       return [
         {

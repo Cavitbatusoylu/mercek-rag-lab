@@ -12,8 +12,9 @@ RAG sistemlerini bileşenlerine ayırıp içine bakmayı sağlayan, Türkçe oda
 
 Bu bir araştırma aracı değil, bir **eğitim ürünüdür**.
 
-> **Durum:** Aşama 0 (iskelet). Uygulama kabuğu, tasarım sistemi, temalar ve yayın hattı hazır.
-> Dersler ve laboratuvar henüz yok; arayüzde “hazırlanıyor” olarak işaretli ve tıklanamıyorlar.
+> **Durum:** Aşama 1 (veri ve sözleşmeler). Uygulama kabuğu, örnek kaynaklar, değerlendirme seti
+> ve çekirdek arayüzler hazır. Dersler ve laboratuvar henüz yok; arayüzde “hazırlanıyor” olarak
+> işaretli ve tıklanamıyorlar.
 
 ## v0.1’de olmayanlar
 
@@ -54,6 +55,8 @@ npm test           # Vitest birim testleri
 npm run build      # üretim derlemesi (dist/)
 npm run preview    # derlenmiş sürümü yerelde sun (http://localhost:4173)
 npm run check      # typecheck + test + build
+npm run eval:sync  # değerlendirme setindeki karakter aralıklarını alıntılardan yeniden hesapla
+npm run eval:check # aralıkların güncel olduğunu yalnızca denetle
 ```
 
 ### Teknik temel
@@ -67,15 +70,78 @@ gibi statik barındırmada sunucu ayarı gerekmez.
 ```text
 src/
   app/        uygulama kabuğu, gezinme kaydı, rota tablosu
+  core/       veri modeli tipleri, bileşen arayüzleri, kayıt (registry) yapısı
+  data/       örnek kaynaklar, değerlendirme seti, ayrıştırma ve doğrulama
   design/     WCAG kontrast hesabı ve renk jetonu kataloğu
   lib/        hash yönlendirici, tema, güvenli localStorage, medya sorgusu
   pages/      sayfalar (genel bakış, tasarım sistemi, bulunamadı)
   styles/     tasarım jetonları (tokens.css) ve Tailwind eşlemesi (index.css)
   ui/         temel bileşenler (düğme, çekmece, etiket, tema seçici, hareket)
+scripts/      değerlendirme seti ofset betiği (bağımlılıksız, Node ile çalışır)
 ```
 
-Çekirdek RAG arayüzleri (`src/core`: Loader, Chunker, Tokenizer, Retriever, Reranker, Evaluator,
-DiagnosisRule) sonraki aşamada eklenecek.
+### Çekirdek sözleşmeler
+
+`src/core/components.ts` yedi bileşen arayüzünü tanımlar: **Loader**, **Chunker**,
+**Tokenizer**, **Retriever**, **Reranker** (v0.1’de yalnızca arayüz), **Evaluator** ve
+**DiagnosisRule**. Her bileşen kimliğini, Türkçe adını ve açıklamasını, “Simülasyon” ya da
+“Gerçek algoritma” etiketini ve ayarlarını (`params`) kendisi taşır. Bileşenler bir kayda
+(`Registry`) eklenir. Yeni bir bileşen eklemek, mevcut bileşenleri ya da arayüz kodunu
+değiştirmeyi gerektirmez.
+
+Ortak kurallar (`src/core/types.ts`):
+
+- Tüm karakter aralıkları kaynağın kanonik metnine göredir: JavaScript dizin indeksleri
+  (UTF-16), yarı açık `[start, end)`. Kanonik metin: BOM yok, satır sonları LF, Unicode NFC.
+- Her parça (chunk) şu metadata’yı taşır: kaynak türü, kaynak adı, konum (satır; Markdown’da
+  bölüm yolu; CSV’de satır numarası; sayfalı kaynaklar için sayfa), tarih, etiketler, karakter
+  aralığı. Parçanın metni her zaman kaynaktaki aralığın birebir kopyasıdır.
+- Getirim sonucu, eşleşen tüm adayları skora göre sıralı tutar; ilk k aday “top-k”dır. Böylece
+  hata teşhisi “hiç getirilmedi” ile “getirildi ama k’nın dışında kaldı” durumlarını ayırabilir.
+- Metrikler parçaları değil yalnızca alaka derecelerini görür. Tanımsız olduğu durumlarda
+  (ör. cevabı olmayan soru) değer 0 değil “tanımsız” olarak gösterilir.
+
+## Veri
+
+Tüm veri, bu proje için yazılmış özgün Türkçe metinlerdir; konu arıcılıktır.
+Kooperatif ve kovan kayıtları **kurgusaldır**.
+
+| Kaynak                                        | Tür       | İçerik                                                           |
+| --------------------------------------------- | --------- | ---------------------------------------------------------------- |
+| `src/data/sources/bal-arisi-kolonisi.txt`     | Düz metin | Bal arısı kolonisinin yapısı, bal yapımı, oğul verme, varroa     |
+| `src/data/sources/kooperatif-el-kitabi.md`    | Markdown  | Kurgusal kooperatifin üyelik, teslim, kayıt ve ekipman kuralları |
+| `src/data/sources/kovan-denetimleri.csv`      | CSV       | 20 satırlık kurgusal kovan denetim tablosu                       |
+
+Kaynakların başlık, tarih ve etiket bilgileri `src/data/sources/sources.json` dosyasındadır.
+
+### Değerlendirme seti
+
+`src/data/eval/questions.json` 30 soru içerir: 25’inin cevabı kaynaklarda vardır, 5’inin yoktur.
+Cevabı olmayan sorular, kaynaklardaki sözcüklerle bilerek örtüşecek biçimde yazılmıştır; böylece
+sistemin “yeterli bilgi yok” diyip diyemediği sınanabilir.
+
+Her cevaplanabilir sorunun bir ya da birkaç **kanıt aralığı** vardır: kaynak kimliği, karakter
+aralığı ve o aralıktaki metnin birebir alıntısı. Aralıklar parçalara değil kaynak metne göre
+tanımlandığı için parçalama ayarları değişse de geçerli kalır. Aralıklar elle yazılmaz;
+`npm run eval:sync` alıntılardan hesaplar, testler her alıntının aralıktaki metinle birebir
+aynı olduğunu doğrular.
+
+Sorular, neyi sınamak için yazıldıklarını gösteren etiketler taşır:
+
+| Etiket           | Anlamı                                                                  |
+| ---------------- | ----------------------------------------------------------------------- |
+| `lexical`        | Soruda kaynaktaki sözcüklerin aynısı geçer                               |
+| `morphology`     | Aynı sözcük soruda ve kaynakta farklı eklerle geçer                      |
+| `casing`         | Büyük harf ya da İ/ı dönüşümü sonucu etkiler                             |
+| `diacritics`     | Soru Türkçe karakterler kullanılmadan yazılmıştır                         |
+| `paraphrase`     | Soru, kaynaktaki bilgiyi farklı sözcüklerle sorar                         |
+| `numeric`        | Cevap bir sayıdır                                                        |
+| `table`          | Kanıt CSV tablosundadır                                                  |
+| `multi-evidence` | Birden fazla kanıt aralığı vardır                                        |
+| `cross-source`   | Kanıtlar birden fazla kaynaktadır                                        |
+| `unanswerable`   | Cevap kaynaklarda yoktur                                                 |
+
+Son dört etiket veriden türetilebildiği için testler bunların veriyle tutarlı olduğunu denetler.
 
 ### Tasarım sistemi
 
@@ -113,7 +179,7 @@ Bundan sonra `main` dalına yapılan her gönderim `dist/` klasörünü Pages’
 | Aşama | Kapsam                                                                    | Durum        |
 | ----- | ------------------------------------------------------------------------- | ------------ |
 | 0     | İskelet: kurulum, tasarım jetonları, temalar, üç panelli kabuk, CI, Pages | Tamamlandı   |
-| 1     | Veri ve sözleşmeler: örnek kaynaklar, 30 soruluk değerlendirme seti, tipler | Planlandı    |
+| 1     | Veri ve sözleşmeler: örnek kaynaklar, 30 soruluk değerlendirme seti, tipler | Tamamlandı   |
 | 2     | Çekirdek: tokenizer’lar, normalizasyon, parçalayıcılar, BM25, metrikler   | Planlandı    |
 | 3     | Pipeline trace ve hata teşhisi                                            | Planlandı    |
 | 4     | Laboratuvar arayüzü, kanıt paneli, yan yana deney, dışa aktarma, paylaşım | Planlandı    |

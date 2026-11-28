@@ -13,6 +13,8 @@ export interface NavItem {
   readonly label: string;
   readonly path: string;
   readonly status: NavItemStatus;
+  /** Lesson whose progress (completed or not) is shown next to the item. */
+  readonly lessonId?: string;
 }
 
 export interface NavGroup {
@@ -31,9 +33,9 @@ export const NAVIGATION: readonly NavGroup[] = [
     id: 'lessons',
     label: 'Dersler',
     items: [
-      { id: 'lesson-rag', label: 'RAG nedir?', path: '/learn/what-is-rag', status: 'planned' },
-      { id: 'lesson-tokens', label: 'Tokenizer ve token kavramı', path: '/learn/tokens', status: 'planned' },
-      { id: 'concept-map', label: 'Kavram haritası', path: '/learn/concept-map', status: 'planned' },
+      { id: 'lesson-rag', label: 'RAG nedir?', path: '/learn/what-is-rag', status: 'available', lessonId: 'what-is-rag' },
+      { id: 'lesson-tokens', label: 'Tokenizer ve token kavramı', path: '/learn/tokens', status: 'available', lessonId: 'tokens' },
+      { id: 'concept-map', label: 'Kavram haritası', path: '/learn/concept-map', status: 'available' },
     ],
   },
   {
@@ -42,7 +44,7 @@ export const NAVIGATION: readonly NavGroup[] = [
     items: [
       { id: 'pipeline', label: 'Boru hattı', path: '/lab/pipeline', status: 'available' },
       { id: 'compare', label: 'Yan yana deney', path: '/lab/compare', status: 'available' },
-      { id: 'turkish', label: 'Türkçe katmanı', path: '/lab/turkish', status: 'planned' },
+      { id: 'turkish', label: 'Türkçe katmanı', path: '/lab/turkish', status: 'available' },
     ],
   },
   {

@@ -1,3 +1,4 @@
+import { lessonProgress, useProgress } from '../learn/progress';
 import { formatHash } from '../lib/router/hash';
 import { NAVIGATION } from './navigation';
 
@@ -8,6 +9,7 @@ interface NavPanelProps {
 }
 
 export function NavPanel({ currentPath, onNavigate }: NavPanelProps) {
+  const { state: progress } = useProgress();
   return (
     <nav aria-label="Ana gezinme" className="flex min-h-full flex-col">
       <div className="flex-1 space-y-6 px-3 py-5">
@@ -30,6 +32,7 @@ export function NavPanel({ currentPath, onNavigate }: NavPanelProps) {
                   );
                 }
                 const active = item.path === currentPath;
+                const completed = item.lessonId !== undefined && lessonProgress(progress, item.lessonId).completed;
                 return (
                   <li key={item.id}>
                     <a
@@ -43,7 +46,10 @@ export function NavPanel({ currentPath, onNavigate }: NavPanelProps) {
                           : 'text-ink hover:bg-sunken')
                       }
                     >
-                      {item.label}
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span>{item.label}</span>
+                        {completed && <span className="shrink-0 text-xs text-success">tamamlandı</span>}
+                      </span>
                     </a>
                   </li>
                 );
@@ -53,8 +59,8 @@ export function NavPanel({ currentPath, onNavigate }: NavPanelProps) {
         ))}
       </div>
       <p className="border-t border-line px-5 py-4 text-xs text-ink-muted">
-        Hesap ya da sunucu yok. Tercihlerin ve ilerlemen yalnızca bu tarayıcıda (localStorage)
-        saklanır.
+        Hesap ya da sunucu yok. Tercihlerin ve ders ilerlemen yalnızca bu tarayıcıda
+        (localStorage) saklanır.
       </p>
     </nav>
   );

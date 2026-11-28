@@ -124,6 +124,11 @@
     outline-offset: 1px;
   }
 
+  /* Concept map: selecting a concept fades the unrelated ones. */
+  .mk-concept-fade {
+    transition: opacity var(--mk-duration-base) var(--mk-ease-standard);
+  }
+
   /* Drawer motion: user-triggered, shows where the panel comes from. */
   .mk-scrim[data-state='open'] {
     animation: mk-fade-in var(--mk-duration-base) var(--mk-ease-standard);

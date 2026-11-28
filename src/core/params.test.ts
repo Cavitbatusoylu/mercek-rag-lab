@@ -40,6 +40,17 @@ describe('resolveParams', () => {
     expect(resolveParams(SPECS, { size: '120' }).size).toBe(300);
   });
 
+  it('snaps numbers to their step, so integer parameters stay integers', () => {
+    expect(resolveParams(SPECS, { size: 100.5 }).size).toBe(100);
+    expect(resolveParams(SPECS, { size: 104.9 }).size).toBe(100);
+    expect(resolveParams(SPECS, { size: 105 }).size).toBe(110);
+    const fine: ParamSpec = { kind: 'number', key: 'k1', label: 'k1', min: 0, max: 3, step: 0.1, default: 1.2 };
+    expect(resolveParams([fine], { k1: 1.25 }).k1).toBe(1.3); // not 1.3000000000000003
+    expect(resolveParams([fine], { k1: 0.04 }).k1).toBe(0);
+    const rows: ParamSpec = { kind: 'number', key: 'rows', label: 'Satır', min: 1, max: 10, step: 1, default: 1 };
+    expect(resolveParams([rows], { rows: 1.5 }).rows).toBe(2);
+  });
+
   it('drops keys without a spec', () => {
     expect(resolveParams(SPECS, { evil: 1 })).not.toHaveProperty('evil');
   });

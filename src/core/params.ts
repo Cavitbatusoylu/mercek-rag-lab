@@ -36,10 +36,24 @@ export type ParamSpec = NumberParamSpec | BooleanParamSpec | SelectParamSpec;
 export type ParamValue = number | boolean | string;
 export type ParamValues = Readonly<Record<string, ParamValue>>;
 
+function decimalsOf(step: number): number {
+  const [, fraction = ''] = String(step).split('.');
+  return fraction.length;
+}
+
+/** Rounds to the nearest multiple of `step` counted from `min`, then clamps to [min, max]. */
+export function snapToStep(value: number, min: number, max: number, step: number): number {
+  const snapped = step > 0 ? min + Math.round((value - min) / step) * step : value;
+  const clamped = Math.min(max, Math.max(min, snapped));
+  return Number(clamped.toFixed(decimalsOf(step))); // removes float noise such as 1.3000000000000003
+}
+
 /**
  * Fills in defaults and repairs invalid input, so values coming from a
  * shared link or an old saved state can never crash a component:
- *   - numbers outside [min, max] are clamped; non-finite numbers fall back
+ *   - numbers are snapped to their step and clamped to [min, max], so an
+ *     integer parameter (e.g. a chunk size) is always an integer;
+ *     non-finite numbers fall back to the default
  *   - wrong types and unknown select options fall back to the default
  *   - keys without a spec are dropped
  */
@@ -54,7 +68,7 @@ export function resolveParams(
       case 'number':
         resolved[spec.key] =
           typeof value === 'number' && Number.isFinite(value)
-            ? Math.min(spec.max, Math.max(spec.min, value))
+            ? snapToStep(value, spec.min, spec.max, spec.step)
             : spec.default;
         break;
       case 'boolean':

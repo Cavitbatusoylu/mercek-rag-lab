@@ -62,7 +62,7 @@
       "id": "q04",
       "question": "Erkek arıların kovandaki görevi nedir?",
       "answerable": true,
-      "answer": "Başka kolonilerden gelen genç ana arılarla çiftleşmek.",
+      "answer": "Başlıca görevleri başka kolonilerden gelen genç ana arılarla çiftleşmektir.",
       "tags": [
         "lexical",
         "morphology"
@@ -70,9 +70,9 @@
       "evidence": [
         {
           "sourceId": "bal-arisi",
-          "start": 1092,
-          "end": 1163,
-          "quote": "Tek görevleri başka kolonilerden gelen genç ana arılarla çiftleşmektir."
+          "start": 1035,
+          "end": 1167,
+          "quote": "Erkek arıların iğnesi yoktur ve kovanda bal toplamazlar. Başlıca görevleri başka kolonilerden gelen genç ana arılarla çiftleşmektir."
         }
       ]
     },
@@ -88,8 +88,8 @@
       "evidence": [
         {
           "sourceId": "bal-arisi",
-          "start": 1452,
-          "end": 1573,
+          "start": 1456,
+          "end": 1577,
           "quote": "Nem oranı yaklaşık yüzde 18'in altına indiğinde bal olgunlaşmış sayılır ve gözün ağzı ince bir mum tabakasıyla kapatılır."
         }
       ]
@@ -106,8 +106,8 @@
       "evidence": [
         {
           "sourceId": "bal-arisi",
-          "start": 1688,
-          "end": 1830,
+          "start": 1692,
+          "end": 1834,
           "quote": "Uzaktaki kaynaklar için yapılan sallanma dansında dansın yönü kaynağın güneşe göre açısını, sallanma bölümünün süresi ise uzaklığını bildirir."
         }
       ]
@@ -124,8 +124,8 @@
       "evidence": [
         {
           "sourceId": "bal-arisi",
-          "start": 1957,
-          "end": 2046,
+          "start": 1961,
+          "end": 2050,
           "quote": "Arılar propolisi kovandaki çatlakları kapatmak ve kovan girişini daraltmak için kullanır."
         }
       ]
@@ -142,8 +142,8 @@
       "evidence": [
         {
           "sourceId": "bal-arisi",
-          "start": 2170,
-          "end": 2286,
+          "start": 2174,
+          "end": 2290,
           "quote": "Oğul verme sırasında eski ana arı, işçi arıların yaklaşık yarısıyla birlikte kovanı terk eder ve yeni bir yuva arar."
         }
       ]
@@ -160,8 +160,8 @@
       "evidence": [
         {
           "sourceId": "bal-arisi",
-          "start": 2453,
-          "end": 2639,
+          "start": 2457,
+          "end": 2643,
           "quote": "Kış aylarında arılar kış salkımı denen sıkı bir küme oluşturur. Salkımın içindeki arılar kanat kaslarını titreterek ısı üretir ve dışarıdaki arılarla yer değiştirerek sıcaklığı dengeler."
         }
       ]
@@ -178,8 +178,8 @@
       "evidence": [
         {
           "sourceId": "bal-arisi",
-          "start": 2798,
-          "end": 2939,
+          "start": 2802,
+          "end": 2943,
           "quote": "Bu küçük parazit, ergin arılara ve özellikle kapalı gözlerdeki yavrulara tutunarak onları zayıflatır ve virüslerin yayılmasına aracılık eder."
         }
       ]
@@ -208,7 +208,7 @@
       "answerable": true,
       "answer": "Yelkaya ve çevre köylerde en az beş kovanla arıcılık yapan herkes.",
       "tags": [
-        "lexical",
+        "paraphrase",
         "morphology"
       ],
       "evidence": [
@@ -438,14 +438,21 @@
       "id": "q24",
       "question": "YK-05 kovanında ilaçlamadan sonra varroa oranı ne oldu?",
       "answerable": true,
-      "answer": "Yüzde 1,2'ye düştü (5 Temmuz 2026 denetimi).",
+      "answer": "Yüzde 3,1'den (19 Mayıs) yüzde 1,2'ye (5 Temmuz) düştü.",
       "tags": [
         "table",
         "numeric",
         "morphology",
-        "casing"
+        "casing",
+        "multi-evidence"
       ],
       "evidence": [
+        {
+          "sourceId": "kovan-denetimleri",
+          "start": 671,
+          "end": 729,
+          "quote": "YK-05,2026-05-19,Dere Boyu,var,6,3.1,4,Varroa eşiği aşıldı"
+        },
         {
           "sourceId": "kovan-denetimleri",
           "start": 1102,

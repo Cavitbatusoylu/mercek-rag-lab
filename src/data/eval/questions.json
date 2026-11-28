@@ -1,0 +1,534 @@
+{
+  "version": 1,
+  "description": "Mercek RAG Lab değerlendirme seti: 25 cevaplanabilir ve 5 cevabı kaynaklarda olmayan soru. Kanıt aralıkları kaynak metne göredir (UTF-16 indeksleri, [start, end)); parçalamadan bağımsızdır.",
+  "questions": [
+    {
+      "id": "q01",
+      "question": "Yazın güçlü bir kolonide kaç arı bulunur?",
+      "answerable": true,
+      "answer": "40 ile 60 bin arasında arı bulunabilir.",
+      "tags": [
+        "lexical",
+        "morphology",
+        "numeric"
+      ],
+      "evidence": [
+        {
+          "sourceId": "bal-arisi",
+          "start": 82,
+          "end": 154,
+          "quote": "Yaz aylarında güçlü bir kolonide 40 ile 60 bin arasında arı bulunabilir."
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "question": "Ana arı bir günde kaç yumurta bırakabilir?",
+      "answerable": true,
+      "answer": "Bahar ve yaz aylarında günde 1.500 ile 2.000 arasında.",
+      "tags": [
+        "lexical",
+        "numeric"
+      ],
+      "evidence": [
+        {
+          "sourceId": "bal-arisi",
+          "start": 324,
+          "end": 421,
+          "quote": "Görevi yumurtlamaktır; bahar ve yaz aylarında günde 1.500 ile 2.000 arasında yumurta bırakabilir."
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "question": "İşçi arılar yaz döneminde ne kadar yaşar?",
+      "answerable": true,
+      "answer": "Yaz döneminde yalnızca beş ile altı hafta kadar.",
+      "tags": [
+        "morphology",
+        "casing",
+        "paraphrase"
+      ],
+      "evidence": [
+        {
+          "sourceId": "bal-arisi",
+          "start": 892,
+          "end": 963,
+          "quote": "Yaz döneminde bir işçi arının ömrü yalnızca beş ile altı hafta kadardır"
+        }
+      ]
+    },
+    {
+      "id": "q04",
+      "question": "Erkek arıların kovandaki görevi nedir?",
+      "answerable": true,
+      "answer": "Başka kolonilerden gelen genç ana arılarla çiftleşmek.",
+      "tags": [
+        "lexical",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "bal-arisi",
+          "start": 1092,
+          "end": 1163,
+          "quote": "Tek görevleri başka kolonilerden gelen genç ana arılarla çiftleşmektir."
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "question": "Bal olgunlaştığında nem oranı ne kadardır?",
+      "answerable": true,
+      "answer": "Yaklaşık yüzde 18'in altındadır.",
+      "tags": [
+        "morphology",
+        "numeric"
+      ],
+      "evidence": [
+        {
+          "sourceId": "bal-arisi",
+          "start": 1452,
+          "end": 1573,
+          "quote": "Nem oranı yaklaşık yüzde 18'in altına indiğinde bal olgunlaşmış sayılır ve gözün ağzı ince bir mum tabakasıyla kapatılır."
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "question": "Arılar uzaktaki çiçeklerin yerini birbirine nasıl bildirir?",
+      "answerable": true,
+      "answer": "Sallanma dansıyla: dansın yönü kaynağın güneşe göre açısını, sallanma bölümünün süresi uzaklığını bildirir.",
+      "tags": [
+        "paraphrase",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "bal-arisi",
+          "start": 1688,
+          "end": 1830,
+          "quote": "Uzaktaki kaynaklar için yapılan sallanma dansında dansın yönü kaynağın güneşe göre açısını, sallanma bölümünün süresi ise uzaklığını bildirir."
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "question": "Propolis ne işe yarar?",
+      "answerable": true,
+      "answer": "Arılar onu kovandaki çatlakları kapatmak ve kovan girişini daraltmak için kullanır.",
+      "tags": [
+        "lexical",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "bal-arisi",
+          "start": 1957,
+          "end": 2046,
+          "quote": "Arılar propolisi kovandaki çatlakları kapatmak ve kovan girişini daraltmak için kullanır."
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "question": "Oğul verirken kovandan kimler ayrılır?",
+      "answerable": true,
+      "answer": "Eski ana arı ve işçi arıların yaklaşık yarısı.",
+      "tags": [
+        "paraphrase",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "bal-arisi",
+          "start": 2170,
+          "end": 2286,
+          "quote": "Oğul verme sırasında eski ana arı, işçi arıların yaklaşık yarısıyla birlikte kovanı terk eder ve yeni bir yuva arar."
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "question": "Arılar kışın nasıl ısınır?",
+      "answerable": true,
+      "answer": "Kış salkımı denen sıkı bir küme oluşturur, kanat kaslarını titreterek ısı üretirler.",
+      "tags": [
+        "paraphrase",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "bal-arisi",
+          "start": 2453,
+          "end": 2639,
+          "quote": "Kış aylarında arılar kış salkımı denen sıkı bir küme oluşturur. Salkımın içindeki arılar kanat kaslarını titreterek ısı üretir ve dışarıdaki arılarla yer değiştirerek sıcaklığı dengeler."
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "question": "varroa arilara nasil zarar verir",
+      "answerable": true,
+      "answer": "Ergin arılara ve kapalı gözlerdeki yavrulara tutunarak onları zayıflatır ve virüslerin yayılmasına aracılık eder.",
+      "tags": [
+        "diacritics",
+        "paraphrase"
+      ],
+      "evidence": [
+        {
+          "sourceId": "bal-arisi",
+          "start": 2798,
+          "end": 2939,
+          "quote": "Bu küçük parazit, ergin arılara ve özellikle kapalı gözlerdeki yavrulara tutunarak onları zayıflatır ve virüslerin yayılmasına aracılık eder."
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "question": "Yıllık üyelik aidatı ne kadar?",
+      "answerable": true,
+      "answer": "600 TL; her yıl mart ayının sonuna kadar ödenir.",
+      "tags": [
+        "lexical",
+        "numeric"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 445,
+          "end": 520,
+          "quote": "Yıllık üyelik aidatı 600 TL'dir ve her yıl mart ayının sonuna kadar ödenir."
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "question": "Kooperatife kimler üye olabilir?",
+      "answerable": true,
+      "answer": "Yelkaya ve çevre köylerde en az beş kovanla arıcılık yapan herkes.",
+      "tags": [
+        "lexical",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 252,
+          "end": 350,
+          "quote": "Yelkaya ve çevre köylerde en az beş kovanla arıcılık yapan herkes üyelik başvurusunda bulunabilir."
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "question": "Bal teslim haftaları ne zaman?",
+      "answerable": true,
+      "answer": "Temmuzun ikinci haftası ve eylülün ilk haftası.",
+      "tags": [
+        "lexical",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 639,
+          "end": 769,
+          "quote": "Kooperatif yılda iki kez bal kabul eder: ilk teslim haftası temmuzun ikinci haftası, ikinci teslim haftası eylülün ilk haftasıdır."
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "question": "Nemi yüksek olan bala ne olur?",
+      "answerable": true,
+      "answer": "Nem oranı yüzde 18'i geçen bal kabul edilmez ve üyeye geri verilir.",
+      "tags": [
+        "paraphrase",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 903,
+          "end": 970,
+          "quote": "Nem oranı yüzde 18'i geçen bal kabul edilmez ve üyeye geri verilir."
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "question": "Etiketsiz kaplar teslim alınır mı?",
+      "answerable": true,
+      "answer": "Hayır; kovan kayıt numarası yazılmamış kaplar teslim alınmaz.",
+      "tags": [
+        "paraphrase",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 1041,
+          "end": 1177,
+          "quote": "Kovan kayıt numarası yazılmamış kaplar teslim alınmaz. Her kabın üzerinde üyenin adı, kovan kayıt numarası ve hasat tarihi bulunmalıdır."
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "question": "Denetim sonuçları kaç gün içinde kayıt defterine işlenmeli?",
+      "answerable": true,
+      "answer": "Denetimden sonra en geç yedi gün içinde.",
+      "tags": [
+        "lexical",
+        "morphology",
+        "numeric"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 1199,
+          "end": 1318,
+          "quote": "Her üye, kovanlarının denetim sonuçlarını en geç denetimden sonraki yedi gün içinde kooperatifin kayıt defterine işler."
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "question": "Amerikan yavru çürüklüğü görülürse ne yapılmalı?",
+      "answerable": true,
+      "answer": "Durum 24 saat içinde kooperatif veterinerine bildirilmelidir.",
+      "tags": [
+        "lexical",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 1446,
+          "end": 1574,
+          "quote": "Kovanlarında Amerikan yavru çürüklüğü belirtisi gören üyeler durumu 24 saat içinde kooperatif veterinerine bildirmek zorundadır."
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "question": "Ekipman temizlenmeden iade edilirse ne kadar ücret alınır?",
+      "answerable": true,
+      "answer": "150 TL temizlik ücreti.",
+      "tags": [
+        "lexical",
+        "numeric"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 1783,
+          "end": 1896,
+          "quote": "Ekipman, temizlenmiş olarak iade edilmelidir; temizlenmeden getirilen ekipman için 150 TL temizlik ücreti alınır."
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "question": "KOOPERATİF GENEL KURULU HANGİ GÜN TOPLANIR?",
+      "answerable": true,
+      "answer": "Her yıl şubat ayının ilk cumartesi günü.",
+      "tags": [
+        "casing",
+        "morphology"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 1926,
+          "end": 1987,
+          "quote": "Genel kurul her yıl şubat ayının ilk cumartesi günü toplanır."
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "question": "Varroa oranı yüzde 3'ü geçen kovanlar için kooperatif ne yapar?",
+      "answerable": true,
+      "answer": "Üyeye ilaçlama takvimi hazırlar.",
+      "tags": [
+        "lexical",
+        "numeric"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 1575,
+          "end": 1661,
+          "quote": "Varroa oranı yüzde 3'ü aşan kovanlar için kooperatif, üyeye ilaçlama takvimi hazırlar."
+        }
+      ]
+    },
+    {
+      "id": "q21",
+      "question": "YK-08 kovanından haziran denetiminde kaç kilo bal bekleniyordu?",
+      "answerable": true,
+      "answer": "16 kg (15 Haziran 2026 denetimi).",
+      "tags": [
+        "table",
+        "numeric",
+        "paraphrase"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kovan-denetimleri",
+          "start": 899,
+          "end": 940,
+          "quote": "YK-08,2026-06-15,Dere Boyu,var,10,0.9,16,"
+        }
+      ]
+    },
+    {
+      "id": "q22",
+      "question": "Denetimlerde ana arısı olmadığı görülen kovanlar hangileri?",
+      "answerable": true,
+      "answer": "YK-03 (12 Nisan denetimi) ve YK-10 (20 Mayıs denetimi).",
+      "tags": [
+        "table",
+        "paraphrase",
+        "multi-evidence"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kovan-denetimleri",
+          "start": 167,
+          "end": 239,
+          "quote": "YK-03,2026-04-12,Çamlıtepe,yok,4,1.9,1,\"Ana arı kaybı, yeni ana verildi\""
+        },
+        {
+          "sourceId": "kovan-denetimleri",
+          "start": 730,
+          "end": 805,
+          "quote": "YK-10,2026-05-20,Kıraç Bayır,yok,3,0.6,0,Koloni zayıf; birleştirme önerildi"
+        }
+      ]
+    },
+    {
+      "id": "q23",
+      "question": "YK-07 kovanı oğul verdi mi?",
+      "answerable": true,
+      "answer": "Evet. Mayıs denetiminde oğul belirtisi görüldü, haziran denetiminde oğul verdiği kaydedildi.",
+      "tags": [
+        "table",
+        "lexical",
+        "multi-evidence"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kovan-denetimleri",
+          "start": 397,
+          "end": 466,
+          "quote": "YK-07,2026-05-18,Çamlıtepe,var,9,1.2,8,Oğul belirtisi; ballık eklendi"
+        },
+        {
+          "sourceId": "kovan-denetimleri",
+          "start": 848,
+          "end": 898,
+          "quote": "YK-07,2026-06-14,Çamlıtepe,var,10,1.3,9,Oğul verdi"
+        }
+      ]
+    },
+    {
+      "id": "q24",
+      "question": "YK-05 kovanında ilaçlamadan sonra varroa oranı ne oldu?",
+      "answerable": true,
+      "answer": "Yüzde 1,2'ye düştü (5 Temmuz 2026 denetimi).",
+      "tags": [
+        "table",
+        "numeric",
+        "morphology",
+        "casing"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kovan-denetimleri",
+          "start": 1102,
+          "end": 1166,
+          "quote": "YK-05,2026-07-05,Dere Boyu,var,7,1.2,8,İlaçlama sonrası iyileşme"
+        }
+      ]
+    },
+    {
+      "id": "q25",
+      "question": "YK-09 kovanı için neden ilaçlama takvimi istendi?",
+      "answerable": true,
+      "answer": "Varroa oranı yüzde 3,4 ölçüldü; kooperatif, varroa oranı yüzde 3'ü aşan kovanlar için ilaçlama takvimi hazırlar.",
+      "tags": [
+        "table",
+        "numeric",
+        "multi-evidence",
+        "cross-source"
+      ],
+      "evidence": [
+        {
+          "sourceId": "kovan-denetimleri",
+          "start": 525,
+          "end": 605,
+          "quote": "YK-09,2026-05-18,Dere Boyu,var,7,3.4,6,\"İlaçlama takvimi istendi, varroa yüksek\""
+        },
+        {
+          "sourceId": "kooperatif-el-kitabi",
+          "start": 1575,
+          "end": 1661,
+          "quote": "Varroa oranı yüzde 3'ü aşan kovanlar için kooperatif, üyeye ilaçlama takvimi hazırlar."
+        }
+      ]
+    },
+    {
+      "id": "q26",
+      "question": "Yıllık aidat kredi kartıyla ödenebilir mi?",
+      "answerable": false,
+      "answer": null,
+      "tags": [
+        "unanswerable"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "q27",
+      "question": "Bir işçi arı kaç kez sokabilir?",
+      "answerable": false,
+      "answer": null,
+      "tags": [
+        "unanswerable"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "q28",
+      "question": "Kooperatif üyelerden balın kilosunu kaç liraya alıyor?",
+      "answerable": false,
+      "answer": null,
+      "tags": [
+        "unanswerable"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "q29",
+      "question": "Dere Boyu'ndaki kovanlarda hangi varroa ilacı kullanıldı?",
+      "answerable": false,
+      "answer": null,
+      "tags": [
+        "unanswerable"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "q30",
+      "question": "Ana arı kaç yıl yaşar?",
+      "answerable": false,
+      "answer": null,
+      "tags": [
+        "unanswerable"
+      ],
+      "evidence": []
+    }
+  ]
+}

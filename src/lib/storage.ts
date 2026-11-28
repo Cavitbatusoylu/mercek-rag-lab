@@ -9,6 +9,8 @@
 /** Versioned keys. `theme` is duplicated in index.html's pre-paint script. */
 export const STORAGE_KEYS = {
   theme: 'mercek:v1:theme',
+  /** Lesson progress (completed lessons, solved exercises). */
+  progress: 'mercek:v1:progress',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -35,6 +37,18 @@ export function writeStorage(key: StorageKey, value: string): boolean {
     const store = getStore();
     if (!store) return false;
     store.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Returns false when the value could not be removed. */
+export function removeStorage(key: StorageKey): boolean {
+  try {
+    const store = getStore();
+    if (!store) return false;
+    store.removeItem(key);
     return true;
   } catch {
     return false;

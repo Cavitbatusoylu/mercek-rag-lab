@@ -41,7 +41,8 @@ class LruCache<V> {
 }
 
 const corpora = new LruCache<PreparedCorpus>(8);
-const reports = new LruCache<EvaluationReport>(4);
+// Large enough for the eight analysis variants of the Türkçe katmanı page plus a comparison.
+const reports = new LruCache<EvaluationReport>(12);
 const questionRuns = new LruCache<QuestionTrace>(16);
 const queryRuns = new LruCache<QueryTrace>(16);
 

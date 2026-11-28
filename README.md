@@ -5,17 +5,18 @@
 > entirely in the browser: no account, no backend, no analytics, no model downloads. Every
 > component is labelled either _Simulation_ or _Real algorithm_. Version 0.1 contains **no
 > language model and no production tokenizer**. This is an educational product, not a research
-> tool. Status: early scaffold (stage 0 of 7).
+> tool. Status: stage 4 of 7 (the lab interface works; lessons and the landing page are not built yet).
 
 RAG sistemlerini bileşenlerine ayırıp içine bakmayı sağlayan, Türkçe odaklı, tamamen tarayıcıda
 çalışan, hesap ve kurulum gerektirmeyen etkileşimli bir eğitim laboratuvarı.
 
 Bu bir araştırma aracı değil, bir **eğitim ürünüdür**.
 
-> **Durum:** Aşama 3 (pipeline ve hata teşhisi). Uygulama kabuğu, örnek kaynaklar, değerlendirme
-> seti, testli çekirdek bileşenler ve her aşamayı kaydeden pipeline ile kural tabanlı hata
-> teşhisi hazır. Dersler ve laboratuvar arayüzü henüz yok; arayüzde “hazırlanıyor” olarak
-> işaretli ve tıklanamıyorlar.
+> **Durum:** Aşama 4 (laboratuvar arayüzü). Uygulama kabuğu, örnek kaynaklar, değerlendirme
+> seti, testli çekirdek bileşenler, pipeline ile hata teşhisi ve bunları gösteren laboratuvar
+> (boru hattı görünümü, kanıt paneli, yan yana deney, dışa aktarma, paylaşım bağlantısı) hazır.
+> Dersler, kavram haritası ve Türkçe katmanı henüz yok; arayüzde “hazırlanıyor” olarak işaretli ve
+> tıklanamıyorlar.
 
 ## v0.1’de olmayanlar
 
@@ -43,6 +44,8 @@ Bu bir araştırma aracı değil, bir **eğitim ürünüdür**.
 - Yazı tipleri uygulamayla birlikte paketlenir; Google Fonts gibi bir CDN kullanılmaz.
 - Tema tercihi ve (ileride) ders ilerlemesi yalnızca tarayıcının `localStorage` alanında tutulur.
   Tarayıcı verileri silindiğinde bunlar da silinir.
+- Laboratuvar ayarları hiçbir yerde saklanmaz; yalnızca adres çubuğundaki bağlantıda durur.
+- Dışa aktarılan JSON ve Markdown dosyaları tarayıcıda oluşturulur ve doğrudan indirilir.
 
 ## Geliştirme
 
@@ -80,6 +83,8 @@ src/
     evaluators/ Recall@k, MRR, nDCG@k
     pipeline/   yapılandırma, alaka değerlendirmesi, hata teşhisi, trace
   data/       örnek kaynaklar, değerlendirme seti, ayrıştırma ve doğrulama
+  lab/        laboratuvar: URL durumu, önbellek, karşılaştırma, dışa aktarma (saf, testli)
+    ui/         boru hattı ve yan yana deney sayfaları, aşama görünümleri, kaynak görüntüleyici
   design/     WCAG kontrast hesabı ve renk jetonu kataloğu
   lib/        hash yönlendirici, tema, güvenli localStorage, medya sorgusu
   pages/      sayfalar (genel bakış, tasarım sistemi, bulunamadı)
@@ -198,6 +203,41 @@ yok’” ayrı sınıflanır; aksi halde cevaplanabilir bir soruda sistemin yan
 başka bir hata gibi görünürdü. Her teşhis, dayandığı hesaplanmış değerleri (kapsama oranı,
 sıra, skor, eşik) ve Türkçe bir açıklamayı taşır.
 
+## Laboratuvar
+
+İki sayfadan oluşur. İkisi de aynı pipeline’ı çalıştırır; gösterilen her sayı o anda bu
+tarayıcıda hesaplanır.
+
+- **Boru hattı** (`#/lab/pipeline`): değerlendirme setinden bir soru ya da serbest bir soru
+  seçilir; yükleme, parçalama, getirim, sıralama ve değerlendirme aşamaları sekme olarak
+  gezilir. Her sekme o aşamanın bileşenini ve etiketini (Simülasyon / Gerçek algoritma), ölçülen
+  süresini ve çıktısını gösterir: belgeler, parçalar ve kanıtla örtüşmeleri, sorgu terimleri,
+  BM25 skorları ve terim katkıları, eşik ve k kararı, metrikler ve teşhis. Serbest soruda doğru
+  kanıt bilinmediği için metrik ve teşhis hesaplanmaz; uydurma puan gösterilmez.
+- **Yan yana deney** (`#/lab/compare`): aynı soru iki yapılandırmayla (A ve B) çalıştırılır.
+  Metrik farkları (B − A), kanıt başına teşhis değişimi ve iki tarafın sunduğu sonuçlar yan
+  yana gösterilir; aynı iki yapılandırma tüm değerlendirme setinde de karşılaştırılır. İki taraf
+  kaynakları aynı biçimde parçalıyorsa her parçanın diğer taraftaki sırası gösterilir. Parçalama
+  farklıysa aynı kimlikli parçalar farklı metinler olduğu için sıra eşleştirmesi yapılmaz ve bu
+  açıkça yazılır.
+- **Kanıt paneli:** sağ panel sorunun kanıt aralıklarını ve sistemin sunduğu parçaları listeler.
+  Bir kanıta, parçaya ya da sonuca tıklandığında kaynak görüntüleyici o kaynağa geçer, aralığı
+  işaretler, ekranı oraya kaydırır ve klavye odağını işarete taşır. Dar ekranlarda sağ panel
+  çekmecedir; tıklama çekmeceyi kapatır ve odağı işarete verir.
+- **Ayarlar:** formlar elle yazılmaz; kayıtlı bileşenlerin parametre tanımlarından
+  (`ParamSpec`) ve `PIPELINE_PARAMS`’tan üretilir. Her değer `resolveConfig`’ten geçer.
+- **Paylaşım bağlantısı:** laboratuvarın bütün durumu (soru, aşama, A ve B yapılandırmalarının
+  her değeri) adresteki hash sorgusunda tutulur; örneğin
+  `#/lab/pipeline?q=q14&stage=retrieval&ch=structural&ch.maxChars=1200&…&rt.stemming=1&k=5`.
+  Sayfa açılınca eksik değerler tamamlanıp adrese yazılır, böylece kopyalanan bağlantı
+  varsayılanlar ileride değişse bile aynı çalıştırmayı açar. Bozuk ya da elle değiştirilmiş
+  değerler hata vermez, onarılır.
+- **Dışa aktarma:** yan yana deney JSON (iki yapılandırma, ham sayılar, sunulan parçalar,
+  teşhisler, tüm setin özeti) ve Markdown (aynı içerik Türkçe tablolar hâlinde) olarak indirilir.
+- Süreler bir yapılandırma ilk kez çalıştırıldığında `performance.now()` ile ölçülür; aynı
+  ayarlara dönüldüğünde önbellekteki o çalıştırma gösterilir.
+- Laboratuvar kodu ilk ziyarette ayrı bir paket olarak yüklenir; okuma sayfaları onu indirmez.
+
 ## Veri
 
 Tüm veri, bu proje için yazılmış özgün Türkçe metinlerdir; konu arıcılıktır.
@@ -279,7 +319,7 @@ Bundan sonra `main` dalına yapılan her gönderim `dist/` klasörünü Pages’
 | 1     | Veri ve sözleşmeler: örnek kaynaklar, 30 soruluk değerlendirme seti, tipler | Tamamlandı   |
 | 2     | Çekirdek: tokenizer’lar, normalizasyon, parçalayıcılar, BM25, metrikler   | Tamamlandı   |
 | 3     | Pipeline trace ve hata teşhisi                                            | Tamamlandı   |
-| 4     | Laboratuvar arayüzü, kanıt paneli, yan yana deney, dışa aktarma, paylaşım | Planlandı    |
+| 4     | Laboratuvar arayüzü, kanıt paneli, yan yana deney, dışa aktarma, paylaşım | Tamamlandı   |
 | 5     | Türkçe katmanı görünümleri, 2 ders modülü, kavram haritası                | Planlandı    |
 | 6     | Landing page, cilalama, erişilebilirlik ve Lighthouse kontrolü            | Planlandı    |
 | 7     | Dokümantasyon, değerlendirme sonuçları, v0.1 sürümü                        | Planlandı    |

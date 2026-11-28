@@ -29,10 +29,9 @@ export function InspectorPanel() {
     <div className="divide-y divide-line">
       <Section id="inspector-evidence" title="Kanıtlar">
         <p>
-          Laboratuvarda bir soru çalıştırdığında getirilen parçalar ve kaynak metindeki karakter
-          aralıkları burada listelenecek.
+          Kanıtlar laboratuvar sayfalarında burada listelenir: bir soruyu çalıştırdığında, kanıt
+          aralıkları ve sistemin sunduğu parçalar. Bu sayfanın gösterecek kanıtı yok.
         </p>
-        <p className="rounded-md bg-sunken px-3 py-2">Bu bölüm henüz hazır değil.</p>
       </Section>
 
       <Section id="inspector-settings" title="Ayarlar">
@@ -53,12 +52,13 @@ export function InspectorPanel() {
             dönülür.
           </p>
         )}
-        <p>Parçalama, tokenizer ve getirim ayarları laboratuvarla birlikte burada yer alacak.</p>
+        <p>Parçalama ve getirim ayarları laboratuvar sayfalarında bu panelde yer alır.</p>
       </Section>
 
       <Section id="inspector-notes" title="Açıklamalar">
         <p>
-          İncelediğin aşamanın ne yaptığı ve sonuçların nasıl okunacağı burada açıklanacak.
+          Laboratuvarda, incelediğin aşamanın ne yaptığı ve sonuçların nasıl okunacağı burada
+          açıklanır.
         </p>
       </Section>
     </div>

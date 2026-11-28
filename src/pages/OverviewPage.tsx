@@ -1,7 +1,9 @@
+import { formatHash } from '../lib/router/hash';
 import { IMPLEMENTATION_COPY, ImplementationBadge, type ImplementationKind } from '../ui/ImplementationBadge';
 import { PageHeader, PageSection } from './PageParts';
 
 const KINDS: readonly ImplementationKind[] = ['real', 'simulation'];
+const LINK = 'rounded-sm font-medium text-accent underline decoration-1 underline-offset-2 hover:decoration-2';
 
 export function OverviewPage() {
   return (
@@ -13,16 +15,19 @@ export function OverviewPage() {
 
       <PageSection id="overview-status" title="Şu an ne hazır?">
         <p>
-          Bu, uygulamanın iskelet sürümü. Panel düzeni, gezinme ve tema seçimi çalışıyor. Dersler
-          ve laboratuvar henüz yok: soldaki menüde “hazırlanıyor” olarak görünüyorlar ve
-          tıklanamıyorlar.
+          Laboratuvar çalışıyor. <a href={formatHash('/lab/pipeline')} className={LINK}>Boru hattı</a>{' '}
+          sayfasında bir soruyu yükleme, parçalama, getirim, sıralama ve değerlendirme aşamalarından
+          geçirip her adımın çıktısını görebilirsin.{' '}
+          <a href={formatHash('/lab/compare')} className={LINK}>Yan yana deney</a> sayfası aynı soruyu
+          iki farklı ayarla çalıştırıp farkları gösterir. Dersler ve Türkçe katmanı henüz yok: soldaki
+          menüde “hazırlanıyor” olarak görünüyorlar ve tıklanamıyorlar.
         </p>
       </PageSection>
 
       <PageSection id="overview-labels" title="Etiketler ne anlama geliyor?">
         <p>
           Laboratuvardaki her bileşenin üzerinde, nasıl uygulandığını söyleyen iki etiketten biri
-          bulunacak:
+          bulunur:
         </p>
         <dl className="space-y-4">
           {KINDS.map((kind) => (
@@ -43,8 +48,8 @@ export function OverviewPage() {
             aşamasını inceler.
           </li>
           <li>
-            Üretimde kullanılan bir tokenizer yok. Gösterilecek tokenizer’lar, algoritmanın küçük
-            bir örnek metin üzerinde çalışan eğitim amaçlı uygulamaları olacak.
+            Üretimde kullanılan bir tokenizer yok. Uygulamadaki tokenizer’lar, algoritmanın küçük
+            bir örnek metin üzerinde çalışan eğitim amaçlı uygulamalarıdır.
           </li>
         </ul>
       </PageSection>
@@ -54,6 +59,8 @@ export function OverviewPage() {
           Hesap, sunucu, analitik ya da izleyici yok; sayfa çalışırken dış bir servise istek
           göndermez. Tema tercihin (ve ileride ders ilerlemen) yalnızca bu tarayıcının
           localStorage alanında tutulur. Tarayıcı verilerini sildiğinde bunlar da silinir.
+          Laboratuvar ayarların hiç saklanmaz; yalnızca adres çubuğundaki bağlantıda durur, bu
+          yüzden bağlantıyı paylaşırsan aynı deney açılır.
         </p>
       </PageSection>
     </article>

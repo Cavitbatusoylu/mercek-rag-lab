@@ -97,11 +97,16 @@ DiagnosisRule) sonraki aşamada eklenecek.
 
 ## Yayın
 
-`main` dalına yapılan her gönderimde GitHub Actions; tip denetimi, testler ve derlemeyi
-çalıştırır, ardından `dist/` klasörünü GitHub Pages’e yayınlar
-(`.github/workflows/ci.yml`). Pull request’lerde yalnızca denetimler çalışır.
+Her gönderimde ve pull request’te GitHub Actions; tip denetimi, testler ve derlemeyi çalıştırır
+(`.github/workflows/ci.yml`).
 
-Tek seferlik ayar: depoda **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+GitHub Pages’e yayın isteğe bağlıdır ve şu an **kapalıdır**. Açmak için:
+
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions**
+2. **Settings → Secrets and variables → Actions → Variables** altında `PAGES_ENABLED` değişkenini
+   `true` olarak ekleyin.
+
+Bundan sonra `main` dalına yapılan her gönderim `dist/` klasörünü Pages’e yayınlar.
 
 ## Aşamalar
 

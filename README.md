@@ -12,10 +12,10 @@ RAG sistemlerini bileşenlerine ayırıp içine bakmayı sağlayan, Türkçe oda
 
 Bu bir araştırma aracı değil, bir **eğitim ürünüdür**.
 
-> **Durum:** Aşama 2 (çekirdek). Uygulama kabuğu, örnek kaynaklar, değerlendirme seti ve testli
-> çekirdek bileşenler (tokenizer’lar, Türkçe normalizasyon, parçalayıcılar, BM25, metrikler)
-> hazır. Dersler ve laboratuvar arayüzü henüz yok; arayüzde “hazırlanıyor” olarak işaretli ve
-> tıklanamıyorlar.
+> **Durum:** Aşama 3 (pipeline ve hata teşhisi). Uygulama kabuğu, örnek kaynaklar, değerlendirme
+> seti, testli çekirdek bileşenler ve her aşamayı kaydeden pipeline ile kural tabanlı hata
+> teşhisi hazır. Dersler ve laboratuvar arayüzü henüz yok; arayüzde “hazırlanıyor” olarak
+> işaretli ve tıklanamıyorlar.
 
 ## v0.1’de olmayanlar
 
@@ -78,6 +78,7 @@ src/
     tokenizers/ kelime, karakter ve BPE tokenizer’ları, doğurganlık
     retrievers/ BM25
     evaluators/ Recall@k, MRR, nDCG@k
+    pipeline/   yapılandırma, alaka değerlendirmesi, hata teşhisi, trace
   data/       örnek kaynaklar, değerlendirme seti, ayrıştırma ve doğrulama
   design/     WCAG kontrast hesabı ve renk jetonu kataloğu
   lib/        hash yönlendirici, tema, güvenli localStorage, medya sorgusu
@@ -141,6 +142,52 @@ Bilinen sınırlılıklar:
   açıkken her satır parçasına yalnızca getirim için ekler.
 - Tokenizer doğurganlığı (kelime başına token) yalnızca sözcüklerin içindeki token’ları
   sayar; noktalama token’ları hesaba katılmaz.
+
+### Pipeline ve trace
+
+Bir çalıştırma şu aşamalardan geçer: **yükleme → parçalama → dizinleme → getirim → sıralama
+(top-k ve “yeterli bilgi yok” kararı) → değerlendirme**. Her aşamanın girdisi, çıktısı,
+kullanılan bileşen, parametreleri ve süresi bir trace nesnesinde tutulur
+(`src/core/pipeline/trace.ts`); laboratuvar arayüzü bu trace’i gösterecek. Yükleme, parçalama
+ve dizinleme bir yapılandırma için bir kez yapılır; getirimden sonrası her soru için ayrı
+çalışır. Yapılandırma düz veridir (bileşen kimlikleri ve parametreler) ve bozuk ya da eksik
+girdi varsayılanlarla onarılır.
+
+Tanımlar:
+
+- **Kapsama:** Bir parçanın bir kanıt aralığının ne kadarını içerdiği (0–1). Kapsama en az
+  “yeterli kapsama oranı” (varsayılan %80) ise parça o kanıtı **kapsar**.
+- **İlgili parça ve kazanç:** En az bir kanıtı kapsayan parça ilgilidir. Kazancı, kapsadığı
+  kanıtlar içindeki en yüksek kapsamadır (nDCG’de kısmi alaka).
+- **Kesilmiş kanıt metrikleri düşürür:** Hiçbir parça bir kanıtı yeterince kapsamıyorsa, o
+  kanıt “hiçbir sıralamada bulunamayacak bir ilgili öğe” olarak sayılır. Böylece parçalamanın
+  böldüğü kanıt, sorunun sessizce “tanımsız” olmasına değil, metriklerin düşmesine yol açar.
+- **“Yeterli bilgi yok”:** En iyi adayın skoru eşiğin (varsayılan 3,0) altındaysa sistem hiç
+  parça sunmaz. Bu basit bir skor eşiğidir ve hatasız değildir: örnek veride cevaplanabilir
+  ve cevapsız soruların en iyi skorları çakışır, bu yüzden hiçbir eşik iki grubu tam ayıramaz.
+  Sözcük tabanlı aramanın bu sınırı laboratuvarda görünür kılınacaktır.
+- Metrikler sistemin sunduğu listeye göre hesaplanır; sistem “yeterli bilgi yok” dediyse liste
+  boştur. Ortalamalar, metriğin tanımlı olduğu sorular üzerinden alınır ve her metrik ayrı
+  raporlanır.
+
+### Hata teşhisi (kural tabanlı, dil modeli yok)
+
+Cevaplanabilir sorularda her kanıt aralığı için tam olarak bir sonuç verilir. Kurallar pipeline
+sırasıyla denenir, böylece en erken neden raporlanır:
+
+| Sonuç                        | Koşul                                                                  | Vurgulanan aşama |
+| ---------------------------- | ---------------------------------------------------------------------- | ---------------- |
+| Kesilmiş kanıt               | Kanıtı yeterince kapsayan hiçbir parça yok                             | Parçalama        |
+| Getirilmemiş                 | Kapsayan parça var ama aday listesinde yok                             | Getirim          |
+| Gereksiz “yeterli bilgi yok” | Kapsayan parça aday listesinde, ama en iyi skor eşiğin altında kaldı   | Sıralama         |
+| Sıralamada düşmüş            | Kapsayan parça aday listesinde ama ilk k sonucun dışında               | Sıralama         |
+| Bulundu                      | Kapsayan parça ilk k sonuç içinde                                      | Değerlendirme    |
+
+Cevabı kaynaklarda olmayan sorularda sonuç ya **doğru biçimde “yeterli bilgi yok”** ya da
+**yanlış kanıt sunuldu** olur. Şartnamedeki dört duruma ek olarak “gereksiz ‘yeterli bilgi
+yok’” ayrı sınıflanır; aksi halde cevaplanabilir bir soruda sistemin yanlışlıkla susması
+başka bir hata gibi görünürdü. Her teşhis, dayandığı hesaplanmış değerleri (kapsama oranı,
+sıra, skor, eşik) ve Türkçe bir açıklamayı taşır.
 
 ## Veri
 
@@ -222,7 +269,7 @@ Bundan sonra `main` dalına yapılan her gönderim `dist/` klasörünü Pages’
 | 0     | İskelet: kurulum, tasarım jetonları, temalar, üç panelli kabuk, CI, Pages | Tamamlandı   |
 | 1     | Veri ve sözleşmeler: örnek kaynaklar, 30 soruluk değerlendirme seti, tipler | Tamamlandı   |
 | 2     | Çekirdek: tokenizer’lar, normalizasyon, parçalayıcılar, BM25, metrikler   | Tamamlandı   |
-| 3     | Pipeline trace ve hata teşhisi                                            | Planlandı    |
+| 3     | Pipeline trace ve hata teşhisi                                            | Tamamlandı   |
 | 4     | Laboratuvar arayüzü, kanıt paneli, yan yana deney, dışa aktarma, paylaşım | Planlandı    |
 | 5     | Türkçe katmanı görünümleri, 2 ders modülü, kavram haritası                | Planlandı    |
 | 6     | Landing page, cilalama, erişilebilirlik ve Lighthouse kontrolü            | Planlandı    |

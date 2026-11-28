@@ -83,6 +83,12 @@ describe('input validation', () => {
     expect(() => recallAtK({ gains: [1, 1], relevantGains: [1] }, 2)).toThrow(RangeError);
   });
 
+  it('rejects a retrieved grade that no relevant item has (would allow nDCG > 1)', () => {
+    expect(() => ndcgAtK({ gains: [1], relevantGains: [0.5] }, 1)).toThrow(RangeError);
+    expect(() => ndcgAtK({ gains: [0.5, 0.5], relevantGains: [0.5, 1] }, 2)).toThrow(RangeError);
+    expect(ndcgAtK({ gains: [0.5, 1], relevantGains: [1, 0.5] }, 2)).toBeLessThanOrEqual(1);
+  });
+
   it('rejects negative or non-finite grades', () => {
     expect(() => ndcgAtK({ gains: [-1], relevantGains: [1] }, 1)).toThrow(RangeError);
     expect(() => reciprocalRank({ gains: [Number.NaN], relevantGains: [1] })).toThrow(RangeError);

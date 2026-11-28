@@ -8,16 +8,24 @@ import { numberParam, resolveParams, type ParamSpec } from '../params';
  * "tanımsız" and left out of averages, never treated as 0.
  */
 
+/**
+ * Every relevant item in the ranking must be one of the relevant items that
+ * exist: the positive gains of `gains` must form a sub-multiset of
+ * `relevantGains`. This also guarantees nDCG ≤ 1.
+ */
 function assertConsistent({ gains, relevantGains }: EvaluationInput): void {
   for (const gain of [...gains, ...relevantGains]) {
     if (!Number.isFinite(gain) || gain < 0) throw new RangeError(`Relevance grades must be finite and ≥ 0, got ${gain}`);
   }
-  const retrievedRelevant = gains.filter((gain) => gain > 0).length;
-  const existingRelevant = relevantGains.filter((gain) => gain > 0).length;
-  if (retrievedRelevant > existingRelevant) {
-    throw new RangeError(
-      `Ranking contains ${retrievedRelevant} relevant items but only ${existingRelevant} exist`,
-    );
+  const available = new Map<number, number>();
+  for (const gain of relevantGains) if (gain > 0) available.set(gain, (available.get(gain) ?? 0) + 1);
+  for (const gain of gains) {
+    if (gain === 0) continue;
+    const left = available.get(gain) ?? 0;
+    if (left === 0) {
+      throw new RangeError(`Ranking contains a relevant item with grade ${gain} that is not among the relevant items`);
+    }
+    available.set(gain, left - 1);
   }
 }
 

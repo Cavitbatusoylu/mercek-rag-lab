@@ -94,9 +94,10 @@ function markdownBlocks(document: LoadedDocument, withPrefix: boolean): Block[] 
 
 function csvBlocks(document: LoadedDocument, rowsPerChunk: number, withPrefix: boolean): Block[] {
   const { text } = document.source;
-  const { rows, lineStarts } = document.structure;
-  const headerEnd = (lineStarts[1] ?? text.length + 1) - 1;
-  const header = text.slice(0, headerEnd).trim();
+  const { rows } = document.structure;
+  // Everything before the first data row is the header (robust to a quoted
+  // line break in a column name or blank lines before it).
+  const header = text.slice(0, rows[0]?.range.start ?? text.length).trim();
   const blocks: Block[] = [];
   for (let i = 0; i < rows.length; i += rowsPerChunk) {
     const group = rows.slice(i, i + rowsPerChunk);

@@ -122,6 +122,14 @@ describe('structural chunker', () => {
     expect(three.at(-1)!.metadata.location).toMatchObject({ rowStart: 19, rowEnd: 20 });
   });
 
+  it('CSV: takes the whole header record as prefix, even with a quoted line break', () => {
+    const text = 'kovan_no,"not\nalanı"\nYK-01,Güçlü koloni\n';
+    const csv = { ...SOURCES.find((s) => s.type === 'csv')!, text };
+    const [first] = structuralChunker.chunk(csvLoader.load(csv), {});
+    expect(first!.contextPrefix).toBe('kovan_no,"not\nalanı"');
+    expect(first!.text).toBe('YK-01,Güçlü koloni');
+  });
+
   it('plain text: one chunk per paragraph, with the short title merged into the first', () => {
     const chunks = structuralChunker.chunk(doc('text'), {});
     expect(chunks).toHaveLength(10);

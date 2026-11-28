@@ -25,20 +25,24 @@ export const textLoader: Loader = {
   load: (source) => loaded(source),
 };
 
-const ATX_HEADING = /^(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
-const FENCE = /^(```|~~~)/;
+const ATX_HEADING = /^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
 /**
- * ATX headings ("#", "##" ...) outside fenced code blocks. Setext headings
- * (underlined with === or ---) are not recognised.
+ * ATX headings ("#", "##" ...) outside fenced code blocks. A fence is
+ * closed only by the same character repeated at least as many times
+ * (CommonMark). Setext headings (underlined with === or ---) are not
+ * recognised.
  */
 export function parseMarkdownSections(text: string): DocumentSection[] {
   const headings: { start: number; level: number; title: string }[] = [];
-  let inFence = false;
+  let openFence: string | null = null;
   let offset = 0;
   for (const line of text.split('\n')) {
-    if (FENCE.test(line)) inFence = !inFence;
-    else if (!inFence) {
+    const fence = FENCE.exec(line)?.[1];
+    if (fence && openFence === null) openFence = fence;
+    else if (fence && openFence && fence[0] === openFence[0] && fence.length >= openFence.length) openFence = null;
+    else if (openFence === null) {
       const match = ATX_HEADING.exec(line);
       if (match) headings.push({ start: offset, level: match[1]!.length, title: match[2]!.trim() });
     }

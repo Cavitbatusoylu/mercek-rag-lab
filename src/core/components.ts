@@ -99,7 +99,11 @@ export interface Reranker extends ComponentInfo {
 export interface EvaluationInput {
   /** Grade of the retrieved chunk at each rank (index 0 is rank 1); 0 means not relevant. */
   readonly gains: readonly number[];
-  /** Grades of every relevant chunk in the corpus, retrieved or not (Recall denominator, ideal DCG). */
+  /**
+   * Grades of every relevant chunk in the corpus, retrieved or not (Recall
+   * denominator, ideal DCG). The positive grades in `gains` must be a
+   * sub-multiset of these; metrics reject input that breaks this.
+   */
   readonly relevantGains: readonly number[];
 }
 

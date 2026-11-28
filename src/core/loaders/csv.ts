@@ -18,9 +18,10 @@ export function parseCsv(text: string): CsvRecord[] {
   let recordStart = 0;
   let i = 0;
 
-  const endRecord = (end: number) => {
+  const endRecord = (lineEnd: number) => {
     fields.push(field);
-    const isBlank = fields.length === 1 && fields[0] === '' && end === recordStart;
+    const end = text[lineEnd - 1] === '\r' ? lineEnd - 1 : lineEnd; // tolerate CRLF input
+    const isBlank = fields.length === 1 && fields[0] === '' && !text.slice(recordStart, end).trim();
     if (!isBlank) records.push({ fields, range: { start: recordStart, end } });
     fields = [];
     field = '';

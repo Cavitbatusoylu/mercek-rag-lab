@@ -46,6 +46,11 @@ describe('parseMarkdownSections', () => {
     ]);
   });
 
+  it('closes a fence only with the same character, at least as long', () => {
+    const text = '# A\n\n````\n~~~\n# içeride\n```\n# hâlâ içeride\n````\n\n## B\n';
+    expect(parseMarkdownSections(text).map((s) => s.headingPath.join('/'))).toEqual(['A', 'A/B']);
+  });
+
   it('strips closing hashes from headings', () => {
     expect(parseMarkdownSections('## Teslim ##\n')[0]!.headingPath).toEqual(['Teslim']);
   });
@@ -64,6 +69,13 @@ describe('parseCsv', () => {
   it('reports each record range without its line break', () => {
     const text = 'a,b\n1,2';
     expect(parseCsv(text).map((r) => text.slice(r.range.start, r.range.end))).toEqual(['a,b', '1,2']);
+  });
+
+  it('tolerates CRLF line endings without phantom blank rows', () => {
+    const text = 'a,b\r\n1,2\r\n\r\n3,4\r\n';
+    const records = parseCsv(text);
+    expect(records.map((r) => r.fields)).toEqual([['a', 'b'], ['1', '2'], ['3', '4']]);
+    expect(records.map((r) => text.slice(r.range.start, r.range.end))).toEqual(['a,b', '1,2', '3,4']);
   });
 
   it('rejects an unterminated quote', () => {

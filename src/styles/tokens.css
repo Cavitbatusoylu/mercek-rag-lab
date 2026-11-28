@@ -1,0 +1,105 @@
+/*
+ * Mercek design tokens (raw values).
+ *
+ * Components never use hex values directly: they use the semantic Tailwind
+ * utilities mapped in index.css (bg-canvas, text-ink, border-line ...).
+ * Colour pairs are checked for WCAG AA in src/design/tokens.test.ts, so a
+ * change here that breaks contrast fails the test suite.
+ *
+ * One accent colour only ("lens-edge" petrol). Status colours are functional
+ * and reserved for diagnosis states, never for decoration.
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --mk-canvas: #fbfcfc; /* main reading area */
+  --mk-surface: #f1f4f4; /* side panels, top bar */
+  --mk-raised: #ffffff; /* drawers, popovers */
+  --mk-sunken: #e7ecec; /* inset areas, code */
+
+  /* Lines */
+  --mk-line: #d8e0e0; /* decorative separators */
+  --mk-line-strong: #77898b; /* control boundaries (>= 3:1) */
+
+  /* Text */
+  --mk-ink: #132427;
+  --mk-ink-muted: #4a5c60;
+
+  /* Accent */
+  --mk-accent: #0b6b78;
+  --mk-on-accent: #ffffff;
+  --mk-accent-soft: #dceff1;
+  --mk-focus: #0b6b78;
+
+  /* Evidence range highlight (signature element) */
+  --mk-mark-bg: #cbe8ec;
+
+  /* Status (diagnosis only) */
+  --mk-success: #1d6b3a;
+  --mk-success-soft: #e2f1e7;
+  --mk-warning: #875200;
+  --mk-warning-soft: #faeed8;
+  --mk-danger: #b0261e;
+  --mk-danger-soft: #fbe4e1;
+
+  /* Scrim behind drawers */
+  --mk-scrim: rgb(19 36 39 / 0.42);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --mk-canvas: #0f1a1c;
+  --mk-surface: #132022;
+  --mk-raised: #182729;
+  --mk-sunken: #0a1315;
+
+  --mk-line: #22353a;
+  --mk-line-strong: #5e777c;
+
+  --mk-ink: #e2ecec;
+  --mk-ink-muted: #9db1b4;
+
+  --mk-accent: #5cc6d0;
+  --mk-on-accent: #04282c;
+  --mk-accent-soft: #13363b;
+  --mk-focus: #5cc6d0;
+
+  --mk-mark-bg: #1a4a50;
+
+  --mk-success: #71cf91;
+  --mk-success-soft: #133223;
+  --mk-warning: #e6b668;
+  --mk-warning-soft: #372a13;
+  --mk-danger: #f2958d;
+  --mk-danger-soft: #3c1b19;
+
+  --mk-scrim: rgb(2 8 9 / 0.62);
+}
+
+/* Motion tokens. Mirrored in src/ui/motion/tokens.ts (kept in sync by a test). */
+:root {
+  --mk-duration-fast: 120ms;
+  --mk-duration-base: 200ms;
+  --mk-duration-slow: 320ms;
+  --mk-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --mk-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Layout */
+  --mk-topbar-height: 3.25rem;
+  --mk-bottombar-height: 3.75rem;
+  --mk-nav-width: 15.5rem;
+  --mk-inspector-width: 20rem;
+  --mk-measure: 68ch; /* comfortable reading line length */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mk-duration-fast: 0ms;
+    --mk-duration-base: 0ms;
+    --mk-duration-slow: 0ms;
+  }
+}

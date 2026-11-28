@@ -1,0 +1,42 @@
+/**
+ * Thin, failure-tolerant wrapper around localStorage.
+ *
+ * All persisted state lives only in the visitor's browser. Storage can be
+ * unavailable (private mode, blocked site data, quota), so every access is
+ * guarded and callers must work without it.
+ */
+
+/** Versioned keys. `theme` is duplicated in index.html's pre-paint script. */
+export const STORAGE_KEYS = {
+  theme: 'mercek:v1:theme',
+} as const;
+
+export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
+
+function getStore(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function readStorage(key: StorageKey): string | null {
+  try {
+    return getStore()?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Returns false when the value could not be persisted. */
+export function writeStorage(key: StorageKey, value: string): boolean {
+  try {
+    const store = getStore();
+    if (!store) return false;
+    store.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}

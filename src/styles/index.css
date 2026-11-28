@@ -1,0 +1,182 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* Dark variant follows the resolved theme attribute, not the media query,
+   so the in-app theme switch wins over the OS setting. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Remove Tailwind's default palette, type scale and radii: only the design
+   system's tokens exist, so off-system colours cannot creep in. */
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  --font-sans:
+    'IBM Plex Sans Variable', 'IBM Plex Sans', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+
+  /* Classic typographic scale: 12 14 16 18 21 24 36 48 */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.55;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 1.15;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1.08;
+
+  /* Radii carry hierarchy: inline marks < controls < floating surfaces */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-drawer: 0 10px 40px -12px rgb(0 0 0 / 0.35);
+}
+
+@theme inline {
+  --color-canvas: var(--mk-canvas);
+  --color-surface: var(--mk-surface);
+  --color-raised: var(--mk-raised);
+  --color-sunken: var(--mk-sunken);
+  --color-line: var(--mk-line);
+  --color-line-strong: var(--mk-line-strong);
+  --color-ink: var(--mk-ink);
+  --color-ink-muted: var(--mk-ink-muted);
+  --color-accent: var(--mk-accent);
+  --color-on-accent: var(--mk-on-accent);
+  --color-accent-soft: var(--mk-accent-soft);
+  --color-focus: var(--mk-focus);
+  --color-mark: var(--mk-mark-bg);
+  --color-success: var(--mk-success);
+  --color-success-soft: var(--mk-success-soft);
+  --color-warning: var(--mk-warning);
+  --color-warning-soft: var(--mk-warning-soft);
+  --color-danger: var(--mk-danger);
+  --color-danger-soft: var(--mk-danger-soft);
+  --color-scrim: var(--mk-scrim);
+}
+
+@layer base {
+  html {
+    background-color: var(--mk-canvas);
+    color: var(--mk-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--mk-canvas);
+    min-height: 100dvh;
+  }
+
+  /* One visible, consistent focus ring for every focusable element. */
+  :focus-visible {
+    outline: 2px solid var(--mk-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--mk-mark-bg);
+    color: var(--mk-ink);
+  }
+
+  code,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+    font-size: 0.9375em;
+  }
+}
+
+@layer components {
+  /* Evidence range highlight: the product's signature mark. A tinted field
+     plus an accent baseline, so it stays visible without relying on hue. */
+  .mk-range {
+    background-color: var(--mk-mark-bg);
+    color: inherit;
+    border-radius: var(--radius-xs);
+    box-shadow: inset 0 -2px 0 var(--mk-accent);
+    padding-inline: 0.0625em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Drawer motion: user-triggered, shows where the panel comes from. */
+  .mk-scrim[data-state='open'] {
+    animation: mk-fade-in var(--mk-duration-base) var(--mk-ease-standard);
+  }
+  .mk-scrim[data-state='closed'] {
+    animation: mk-fade-out var(--mk-duration-fast) var(--mk-ease-exit);
+  }
+  .mk-drawer[data-side='left'][data-state='open'] {
+    animation: mk-slide-in-left var(--mk-duration-base) var(--mk-ease-standard);
+  }
+  .mk-drawer[data-side='left'][data-state='closed'] {
+    animation: mk-slide-out-left var(--mk-duration-fast) var(--mk-ease-exit);
+  }
+  .mk-drawer[data-side='right'][data-state='open'] {
+    animation: mk-slide-in-right var(--mk-duration-base) var(--mk-ease-standard);
+  }
+  .mk-drawer[data-side='right'][data-state='closed'] {
+    animation: mk-slide-out-right var(--mk-duration-fast) var(--mk-ease-exit);
+  }
+}
+
+@keyframes mk-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mk-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes mk-slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes mk-slide-out-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes mk-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes mk-slide-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Reduced motion: movement is removed everywhere. Durations collapse to a
+   near-zero value (not 0) so animationend still fires and Radix can unmount. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

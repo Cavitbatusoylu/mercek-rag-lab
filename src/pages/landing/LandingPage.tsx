@@ -1,70 +1,77 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { naiveLowerCase, turkishLowerCase } from '../../core/text/normalize';
+import { CONCEPTS } from '../../learn/conceptMap';
 import { formatHash } from '../../lib/router/hash';
 import { IMPLEMENTATION_COPY, ImplementationBadge } from '../../ui/ImplementationBadge';
+import { Reveal } from '../../ui/motion/Reveal';
+import { HUES, type Hue } from './hues';
 
 const LiveExample = lazy(() => import('./LiveExample').then((m) => ({ default: m.LiveExample })));
 const CorpusFacts = lazy(() => import('./LiveExample').then((m) => ({ default: m.CorpusFacts })));
 
-const STAGES = [
-  { id: 'loading', title: 'Yükleme', text: 'Düz metin, Markdown ve CSV kaynakları okunur; satır, başlık ve tablo satırı konumları çıkarılır.' },
-  { id: 'chunking', title: 'Parçalama', text: 'Kaynaklar sabit boyutlu ya da başlık tabanlı parçalara bölünür. Kanıtı ikiye bölen parça burada fark edilir.' },
-  { id: 'retrieval', title: 'Getirim', text: 'Sıfırdan yazılmış BM25, Türkçe küçük harf, aksan katlama ve ek kırpma seçenekleriyle parçaları skorlar.' },
-  { id: 'ranking', title: 'Sıralama', text: 'İlk k sonuç seçilir; en iyi skor eşiğin altındaysa sistem “yeterli bilgi yok” der.' },
-  { id: 'evaluation', title: 'Değerlendirme', text: 'Recall@k, MRR ve nDCG@k ayrı ayrı hesaplanır; her kanıt için kural tabanlı bir teşhis verilir.' },
-] as const;
+const STAGES: readonly { id: string; title: string; text: string; hue: Hue }[] = [
+  { id: 'loading', title: 'Yükleme', hue: 'sky', text: 'Düz metin, Markdown ve CSV okunur; satır, başlık ve tablo satırı konumları çıkarılır.' },
+  { id: 'chunking', title: 'Parçalama', hue: 'accent', text: 'Sabit boyutlu ya da başlık tabanlı parçalar. Kanıtı ikiye bölen parça burada fark edilir.' },
+  { id: 'retrieval', title: 'Getirim', hue: 'iris', text: 'Sıfırdan yazılmış BM25; Türkçe küçük harf, aksan katlama ve ek kırpma seçenekleri.' },
+  { id: 'ranking', title: 'Sıralama', hue: 'honey', text: 'İlk k sonuç seçilir; en iyi skor eşiğin altındaysa “yeterli bilgi yok” denir.' },
+  { id: 'evaluation', title: 'Değerlendirme', hue: 'accent', text: 'Recall@k, MRR, nDCG@k ayrı ayrı; her kanıt için kural tabanlı bir teşhis.' },
+];
 
-const FEATURES: readonly {
-  title: string;
-  text: string;
-  path: string;
-  cta: string;
-  icon: ReactNode;
-}[] = [
+const FEATURES: readonly { title: string; text: string; path: string; cta: string; hue: Hue; icon: ReactNode; wide?: boolean }[] = [
   {
     title: 'Boru hattı',
-    text: 'Bir soruyu aşama aşama izle: parçalar, sorgu terimleri, BM25 skorları ve terim katkıları, eşik kararı, metrikler ve teşhis.',
+    text: 'Bir soruyu aşama aşama izle: parçalar, sorgu terimleri, BM25 skorları ve terim katkıları, eşik kararı, metrikler ve teşhis. Her ayar değişikliği bütün hattı yeniden çalıştırır.',
     path: '/lab/pipeline',
     cta: 'Boru hattını aç',
+    hue: 'accent',
+    wide: true,
     icon: <path d="M4 7h4v4H4zM10 13h4v4h-4zM16 7h4v4h-4zM8 9h2v6M14 15h2V9" />,
   },
   {
     title: 'Yan yana deney',
-    text: 'Aynı soruyu iki ayarla çalıştır; metrik farkını, değişen teşhisleri ve tüm setteki etkiyi gör, JSON ya da Markdown olarak indir.',
+    text: 'Aynı soru, iki ayar. Metrik farkı, değişen teşhisler, tüm setteki etki; JSON ya da Markdown olarak indir.',
     path: '/lab/compare',
     cta: 'Deney kur',
+    hue: 'iris',
     icon: <path d="M4 5h7v14H4zM13 5h7v14h-7zM6.5 9h2M15.5 9h2M6.5 13h2M15.5 13h2" />,
   },
   {
     title: 'Türkçe katmanı',
-    text: 'Eklerin tokenizer’ları nasıl şişirdiğini, I/İ dönüşümünün terimleri nasıl bozduğunu ve sekiz analiz seçeneğinin aramaya etkisini ölç.',
+    text: 'Eklerin tokenizer’ları nasıl şişirdiğini, I/İ dönüşümünün terimleri nasıl bozduğunu ölç.',
     path: '/lab/turkish',
     cta: 'Türkçeyi incele',
+    hue: 'honey',
     icon: <path d="M5 19 10 5l5 14M7 14h6M17 9v10M17 5.5v.5" />,
   },
   {
-    title: 'Dersler',
-    text: '“RAG nedir?” ve “Tokenizer ve token kavramı”: kısa açıklamalar, gerçekten çalışan örnekler ve cevapları hesaplanan alıştırmalar.',
-    path: '/learn/what-is-rag',
-    cta: 'Derse başla',
-    icon: <path d="M4 6c3-1.5 5.5-1.5 8 0v13c-2.5-1.5-5-1.5-8 0zM12 6c2.5-1.5 5-1.5 8 0v13c-3-1.5-5.5-1.5-8 0" />,
-  },
-  {
     title: 'Kavram haritası',
-    text: 'Chunk, token, BM25, eşik, Recall… Kavramların birbirine nasıl bağlandığını ve uygulamada nerede göründüğünü keşfet.',
+    text: 'Kavramların birbirine nasıl bağlandığını ve uygulamada nerede göründüğünü keşfet: chunk, token, BM25, eşik, metrikler ve hata teşhisi tek bir haritada.',
     path: '/learn/concept-map',
     cta: 'Haritayı aç',
+    hue: 'iris',
+    wide: true,
     icon: <path d="M6 6.5a2 2 0 1 0 0 .01M18 6.5a2 2 0 1 0 0 .01M12 17.5a2 2 0 1 0 0 .01M7.7 7.6l3.2 8.2M16.3 7.6l-3.2 8.2M8 6.5h8" />,
   },
   {
+    title: 'Dersler',
+    text: 'Kısa açıklamalar, gerçekten çalışan örnekler ve cevapları hesaplanan alıştırmalar.',
+    path: '/learn/what-is-rag',
+    cta: 'Derse başla',
+    hue: 'sky',
+    icon: <path d="M4 6c3-1.5 5.5-1.5 8 0v13c-2.5-1.5-5-1.5-8 0zM12 6c2.5-1.5 5-1.5 8 0v13c-3-1.5-5.5-1.5-8 0" />,
+  },
+  {
     title: 'Tasarım sistemi',
-    text: 'Renk jetonları o anki temadan okunur ve kontrastları canlı hesaplanır; her izinli renk çifti testlerle WCAG AA’ya göre denetlenir.',
+    text: 'Renk jetonları o anki temadan okunur, kontrastları canlı hesaplanır ve her izinli renk çifti testlerle WCAG AA’ya göre denetlenir. Açık ve koyu tema, hareketi azaltma desteği.',
     path: '/design-system',
     cta: 'Jetonlara bak',
+    hue: 'honey',
+    wide: true,
     icon: <path d="M12 4a8 8 0 1 0 0 16c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a3 3 0 0 0 3-3c0-4-3.6-7.5-8-7.5zM8 11h.01M10 7.5h.01M14.5 7.5h.01" />,
   },
 ];
 
+const MARQUEE_HUES: readonly Hue[] = ['accent', 'iris', 'honey', 'sky'];
 const CASING_WORDS = ['İLAÇLAMA', 'ISI'] as const;
 
 const codePoints = (text: string) =>
@@ -72,80 +79,146 @@ const codePoints = (text: string) =>
 
 const LINK = 'rounded-sm font-medium text-accent underline decoration-1 underline-offset-2 hover:decoration-2';
 
+/** Cards light up under the pointer. */
+function trackPointer(event: PointerEvent<HTMLElement>) {
+  const rect = event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty('--mk-x', `${event.clientX - rect.left}px`);
+  event.currentTarget.style.setProperty('--mk-y', `${event.clientY - rect.top}px`);
+}
+
 export function LandingPage() {
   return (
     <>
       <Hero />
-      <Section id="landing-facts" eyebrow="Veri" title="Küçük, özgün ve denetlenebilir bir veri seti">
-        <p className="max-w-[62ch] text-ink-muted">
-          Konu arıcılık. Metinler bu proje için yazıldı; kooperatif ve kovan kayıtları kurgusal.
-          Aşağıdaki sayılar paketlenmiş veriden şu an sayıldı.
-        </p>
-        <Suspense fallback={<div className="h-32 rounded-lg border border-line bg-surface" aria-hidden="true" />}>
+      <ConceptMarquee />
+
+      <Section id="landing-facts" eyebrow="Veri" hue="honey" title="Küçük, özgün ve denetlenebilir bir veri seti">
+        <Reveal>
+          <p className="max-w-[62ch] text-lg text-ink-muted">
+            Konu arıcılık. Metinler bu proje için yazıldı; kooperatif ve kovan kayıtları kurgusal.
+            Aşağıdaki sayılar paketlenmiş veriden şu an sayıldı.
+          </p>
+        </Reveal>
+        <Suspense fallback={<div className="h-[45rem] rounded-lg border border-line bg-surface sm:h-[22rem] lg:h-[12rem]" aria-hidden="true" />}>
           <CorpusFacts />
         </Suspense>
       </Section>
 
-      <Section id="landing-journey" eyebrow="Nasıl çalışır?" title="Bir sorunun beş aşamalık yolculuğu">
-        <p className="max-w-[62ch] text-ink-muted">
-          Laboratuvar her aşamanın girdisini, çıktısını, kullanılan bileşeni ve ölçülen süreyi
-          gösterir. Bir aşamaya tıkla, o aşamayı örnek bir soruyla aç.
-        </p>
-        <ol className="grid gap-3 md:grid-cols-5">
-          {STAGES.map((stage, index) => (
-            <li key={stage.id} className="relative">
-              <a
-                href={formatHash('/lab/pipeline', { stage: stage.id })}
-                className="group flex h-full flex-col gap-2 rounded-lg border border-line bg-raised p-4 transition-[border-color,transform] duration-(--mk-duration-base) ease-(--mk-ease-standard) hover:-translate-y-0.5 hover:border-accent"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="grid size-6 place-items-center rounded-full bg-accent-soft font-mono text-xs font-medium text-accent">
-                    {index + 1}
-                  </span>
-                  <span className="font-semibold group-hover:text-accent">{stage.title}</span>
-                </span>
-                <span className="text-sm text-ink-muted">{stage.text}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
+      <Section id="landing-journey" eyebrow="Nasıl çalışır?" hue="iris" title="Bir sorunun beş aşamalık yolculuğu">
+        <Reveal>
+          <p className="max-w-[62ch] text-lg text-ink-muted">
+            Laboratuvar her aşamanın girdisini, çıktısını, kullanılan bileşeni ve ölçülen süreyi
+            gösterir. Bir aşamaya tıkla, o aşamayı örnek bir soruyla aç.
+          </p>
+        </Reveal>
+        <div className="relative">
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute top-9 right-[10%] left-[10%] hidden h-2 md:block"
+            preserveAspectRatio="none"
+            viewBox="0 0 100 2"
+          >
+            <defs>
+              <linearGradient id="journey-line" x1="0" x2="1">
+                <stop offset="0" stopColor="var(--mk-sky)" />
+                <stop offset="0.35" stopColor="var(--mk-accent)" />
+                <stop offset="0.6" stopColor="var(--mk-iris)" />
+                <stop offset="1" stopColor="var(--mk-honey)" />
+              </linearGradient>
+            </defs>
+            <line x1="0" y1="1" x2="100" y2="1" stroke="url(#journey-line)" strokeWidth="2" vectorEffect="non-scaling-stroke" className="mk-dash" />
+          </svg>
+          <ol className="relative grid gap-4 md:grid-cols-5">
+            {STAGES.map((stage, index) => {
+              const hue = HUES[stage.hue];
+              return (
+                <li key={stage.id}>
+                  <Reveal delay={index * 0.08} className="h-full">
+                    <a
+                      href={formatHash('/lab/pipeline', { stage: stage.id })}
+                      onPointerMove={trackPointer}
+                      style={{ '--mk-hue': hue.css } as CSSProperties}
+                      className={
+                        'mk-spotlight group flex h-full flex-col items-start gap-3 rounded-lg border border-line bg-raised p-5 shadow-card ' +
+                        'transition-[border-color,transform,box-shadow] duration-(--mk-duration-base) ease-(--mk-ease-standard) hover:-translate-y-1 ' +
+                        hue.hoverBorder
+                      }
+                    >
+                      <span
+                        className={
+                          'grid size-9 place-items-center rounded-full font-mono text-sm font-semibold ring-4 ring-canvas ' +
+                          hue.soft + ' ' + hue.text
+                        }
+                      >
+                        {index + 1}
+                      </span>
+                      <span className="text-base font-semibold">{stage.title}</span>
+                      <span className="text-sm text-ink-muted">{stage.text}</span>
+                      <span className={'mt-auto text-xs font-medium opacity-0 transition-opacity duration-(--mk-duration-base) group-hover:opacity-100 group-focus-visible:opacity-100 ' + hue.text}>
+                        Aşamayı aç →
+                      </span>
+                    </a>
+                  </Reveal>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </Section>
 
-      <Section id="landing-features" eyebrow="İçerik" title="Neler var?">
+      <Section id="landing-features" eyebrow="İçerik" hue="accent" title="Neler var?">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((feature) => (
-            <li key={feature.path}>
-              <a
-                href={formatHash(feature.path)}
-                className="group flex h-full flex-col gap-3 rounded-lg border border-line bg-raised p-5 transition-[border-color,box-shadow] duration-(--mk-duration-base) ease-(--mk-ease-standard) hover:border-accent hover:shadow-[0_8px_30px_-16px_var(--mk-accent)]"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  focusable="false"
-                  className="size-9 rounded-md bg-accent-soft p-1.5 text-accent"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.6}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  {feature.icon}
-                </svg>
-                <span className="text-lg font-semibold">{feature.title}</span>
-                <span className="flex-1 text-sm text-ink-muted">{feature.text}</span>
-                <span className="text-sm font-medium text-accent">
-                  {feature.cta} <span aria-hidden="true" className="inline-block transition-transform duration-(--mk-duration-base) group-hover:translate-x-0.5">→</span>
-                </span>
-              </a>
-            </li>
-          ))}
+          {FEATURES.map((feature, index) => {
+            const hue = HUES[feature.hue];
+            return (
+              <li key={feature.path} className={feature.wide ? 'lg:col-span-2' : ''}>
+                <Reveal delay={(index % 3) * 0.08} className="h-full">
+                  <a
+                    href={formatHash(feature.path)}
+                    onPointerMove={trackPointer}
+                    style={{ '--mk-hue': hue.css } as CSSProperties}
+                    className={
+                      'mk-spotlight group relative flex h-full flex-col gap-4 overflow-hidden rounded-lg border border-line bg-raised p-6 shadow-card ' +
+                      'transition-[border-color,transform] duration-(--mk-duration-base) ease-(--mk-ease-standard) hover:-translate-y-1 ' +
+                      hue.hoverBorder
+                    }
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={'absolute -top-16 -right-16 size-40 rounded-full opacity-60 blur-2xl transition-opacity duration-(--mk-duration-slow) group-hover:opacity-100 ' + hue.soft}
+                    />
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                      className={'relative size-11 rounded-lg p-2 transition-transform duration-(--mk-duration-base) group-hover:scale-110 group-hover:-rotate-3 ' + hue.soft + ' ' + hue.text}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.6}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      {feature.icon}
+                    </svg>
+                    <span className="relative text-xl font-semibold">{feature.title}</span>
+                    <span className="relative flex-1 text-ink-muted">{feature.text}</span>
+                    <span className={'relative text-sm font-semibold ' + hue.text}>
+                      {feature.cta}{' '}
+                      <span aria-hidden="true" className="inline-block transition-transform duration-(--mk-duration-base) group-hover:translate-x-1">
+                        →
+                      </span>
+                    </span>
+                  </a>
+                </Reveal>
+              </li>
+            );
+          })}
         </ul>
       </Section>
 
-      <Section id="landing-turkish" eyebrow="Türkçe" title="Türkçe neden ayrı bir katman?">
-        <div className="grid gap-8 lg:grid-cols-2">
-          <div className="space-y-4 text-ink-muted">
+      <Section id="landing-turkish" eyebrow="Türkçe" hue="sky" title="Türkçe neden ayrı bir katman?">
+        <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
+          <Reveal className="space-y-4 text-lg text-ink-muted">
             <p>
               Türkçe sondan eklemeli bir dil: “kovan”, “kovanlarımızdaki” ve “kovanından” aynı
               sözcüğün biçimleri. Sözcük tabanlı arama bunları farklı terimler sayar; küçük bir
@@ -160,80 +233,106 @@ export function LandingPage() {
               <a href={formatHash('/lab/turkish')} className={LINK}>Türkçe katmanında</a> bunların
               aramaya etkisi tüm değerlendirme setiyle ölçülür.
             </p>
-          </div>
-          <div className="overflow-x-auto rounded-lg border border-line bg-raised">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">Varsayılan JavaScript ve Türkçe küçük harf dönüşümünün karşılaştırması</caption>
-              <thead className="border-b border-line text-xs text-ink-muted">
-                <tr>
-                  <th scope="col" className="px-4 py-3 font-semibold">Sözcük</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">JavaScript</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Türkçe</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CASING_WORDS.map((word) => {
-                  const naive = naiveLowerCase(word);
-                  const turkish = turkishLowerCase(word);
-                  return (
-                    <tr key={word} className="border-b border-line last:border-b-0 align-top">
-                      <th scope="row" className="px-4 py-3 font-mono font-medium">{word}</th>
-                      <td className="px-4 py-3">
-                        <span className="font-mono text-danger">{naive}</span>
-                        <span className="mt-1 block font-mono text-xs text-ink-muted">{codePoints(naive).slice(0, 2).join(' ')} …</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="font-mono text-success">{turkish}</span>
-                        <span className="mt-1 block font-mono text-xs text-ink-muted">{codePoints(turkish).slice(0, 2).join(' ')} …</span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <p className="border-t border-line px-4 py-3 text-xs text-ink-muted">
-              “İ” JavaScript’te “i” ile birleşik bir noktaya (U+0307) dönüşür; “I” noktasız “ı” yerine “i” olur.
-            </p>
-          </div>
+          </Reveal>
+          <Reveal delay={0.1}>
+            <div className="overflow-x-auto rounded-lg border border-line bg-raised shadow-card">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">Varsayılan JavaScript ve Türkçe küçük harf dönüşümünün karşılaştırması</caption>
+                <thead className="bg-sky-soft text-xs">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-semibold text-ink">Sözcük</th>
+                    <th scope="col" className="px-5 py-3 font-semibold text-ink">JavaScript</th>
+                    <th scope="col" className="px-5 py-3 font-semibold text-ink">Türkçe</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {CASING_WORDS.map((word) => {
+                    const naive = naiveLowerCase(word);
+                    const turkish = turkishLowerCase(word);
+                    return (
+                      <tr key={word} className="border-t border-line align-top">
+                        <th scope="row" className="px-5 py-4 font-mono text-base font-semibold">{word}</th>
+                        <td className="px-5 py-4">
+                          <span className="inline-flex items-center gap-1.5 rounded-sm bg-danger-soft px-2 py-0.5 font-mono text-base text-danger">
+                            <span aria-hidden="true">✗</span> {naive}
+                          </span>
+                          <span className="mt-1.5 block font-mono text-xs text-ink-muted">{codePoints(naive).slice(0, 2).join(' ')} …</span>
+                        </td>
+                        <td className="px-5 py-4">
+                          <span className="inline-flex items-center gap-1.5 rounded-sm bg-success-soft px-2 py-0.5 font-mono text-base text-success">
+                            <span aria-hidden="true">✓</span> {turkish}
+                          </span>
+                          <span className="mt-1.5 block font-mono text-xs text-ink-muted">{codePoints(turkish).slice(0, 2).join(' ')} …</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <p className="border-t border-line px-5 py-3 text-xs text-ink-muted">
+                “İ” JavaScript’te “i” ile birleşik bir noktaya (U+0307) dönüşür; “I” noktasız “ı” yerine “i” olur.
+              </p>
+            </div>
+          </Reveal>
         </div>
       </Section>
 
-      <Section id="landing-honesty" eyebrow="İlkeler" title="Dürüst bir laboratuvar">
+      <Section id="landing-honesty" eyebrow="İlkeler" hue="honey" title="Dürüst bir laboratuvar">
         <div className="grid gap-4 md:grid-cols-3">
-          {(['real', 'simulation'] as const).map((kind) => (
-            <div key={kind} className="space-y-3 rounded-lg border border-line bg-raised p-5">
-              <ImplementationBadge kind={kind} />
-              <p className="text-sm text-ink-muted">{IMPLEMENTATION_COPY[kind].definition}</p>
-            </div>
+          {(['real', 'simulation'] as const).map((kind, index) => (
+            <Reveal key={kind} delay={index * 0.08} className="h-full">
+              <div className={'h-full space-y-3 rounded-lg border border-line bg-raised p-6 shadow-card border-t-4 ' + (kind === 'real' ? 'border-t-accent' : 'border-t-iris')}>
+                <ImplementationBadge kind={kind} />
+                <p className="text-ink-muted">{IMPLEMENTATION_COPY[kind].definition}</p>
+              </div>
+            </Reveal>
           ))}
-          <div className="space-y-3 rounded-lg border border-dashed border-line-strong p-5">
-            <p className="text-sm font-semibold">v0.1’de olmayanlar</p>
-            <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-muted marker:text-ink-muted">
-              <li>Dil modeli ve yanıt üretimi</li>
-              <li>Üretimde kullanılan bir tokenizer</li>
-              <li>Embedding (vektör) ve hibrit arama</li>
-              <li>Hesap, sunucu, analitik</li>
-            </ul>
-          </div>
+          <Reveal delay={0.16} className="h-full">
+            <div className="h-full space-y-3 rounded-lg border border-line bg-honey-soft p-6">
+              <p className="font-semibold text-honey">v0.1’de olmayanlar</p>
+              <ul className="list-disc space-y-1.5 pl-5 text-ink marker:text-honey">
+                <li>Dil modeli ve yanıt üretimi</li>
+                <li>Üretimde kullanılan bir tokenizer</li>
+                <li>Embedding (vektör) ve hibrit arama</li>
+                <li>Hesap, sunucu, analitik</li>
+              </ul>
+            </div>
+          </Reveal>
         </div>
-        <p className="max-w-[62ch] text-sm text-ink-muted">
+        <p className="max-w-[62ch] text-ink-muted">
           Uydurma metrik, sahte kullanıcı yorumu ya da sayaç yok. Tema tercihin ve ders ilerlemen
           yalnızca bu tarayıcının localStorage alanında durur; laboratuvar ayarları yalnızca
           adres çubuğundaki bağlantıdadır.
         </p>
       </Section>
 
-      <section aria-labelledby="landing-cta" className="px-4 pb-20 md:px-8">
-        <div className="mx-auto flex max-w-(--mk-wide) flex-col items-start gap-5 rounded-lg border border-line bg-accent-soft px-6 py-10 md:flex-row md:items-center md:justify-between md:px-10">
-          <div className="space-y-2">
-            <h2 id="landing-cta" className="text-2xl font-semibold tracking-tight">Kurulum yok. Hemen dene.</h2>
-            <p className="text-ink-muted">Her şey bu sekmede çalışır; hiçbir şey indirilmez ya da gönderilmez.</p>
+      <section aria-labelledby="landing-cta" className="px-4 pb-24 md:px-8">
+        <Reveal className="mx-auto max-w-(--mk-wide)">
+          <div className="relative overflow-hidden rounded-[20px] bg-ink px-6 py-14 text-canvas md:px-14 md:py-16">
+            <div aria-hidden="true" className="mk-aurora -top-24 -left-10 size-80 bg-accent" />
+            <div aria-hidden="true" className="mk-aurora -right-16 -bottom-28 size-96 bg-iris [animation-delay:-6s]" />
+            <div aria-hidden="true" className="mk-aurora top-10 right-1/3 size-56 bg-honey [animation-delay:-11s]" />
+            <div className="relative flex flex-col items-start gap-8 md:flex-row md:items-center md:justify-between">
+              <div className="space-y-3">
+                <h2 id="landing-cta" className="text-3xl font-semibold tracking-tight md:text-4xl">
+                  Kurulum yok. Hemen dene.
+                </h2>
+                <p className="max-w-[46ch] text-lg opacity-90">
+                  Her şey bu sekmede çalışır; hiçbir şey indirilmez ya da gönderilmez.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <CtaLink href={formatHash('/lab/pipeline')} primary>Laboratuvarı aç</CtaLink>
+                <a
+                  href={formatHash('/learn/what-is-rag')}
+                  className="inline-flex h-12 items-center justify-center rounded-md border border-current/40 px-6 text-sm font-semibold transition-colors duration-(--mk-duration-fast) hover:bg-canvas/10"
+                >
+                  İlk derse başla
+                </a>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <CtaLink href={formatHash('/lab/pipeline')} primary>Laboratuvarı aç</CtaLink>
-            <CtaLink href={formatHash('/learn/what-is-rag')}>İlk derse başla</CtaLink>
-          </div>
-        </div>
+        </Reveal>
       </section>
     </>
   );
@@ -241,55 +340,67 @@ export function LandingPage() {
 
 function Hero() {
   return (
-    <section aria-labelledby="page-title" className="relative overflow-hidden border-b border-line">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_30rem_at_85%_-10%,var(--mk-accent-soft),transparent_70%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(var(--mk-line)_1px,transparent_1px)] [background-size:100%_2rem] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
-      />
-      <div className="relative mx-auto grid max-w-(--mk-wide) gap-12 px-4 py-14 md:px-8 md:py-20 lg:grid-cols-[1.05fr_1fr] lg:items-center">
-        <div className="space-y-7">
-          <p className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-raised px-3 py-1 text-xs font-medium">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-            v0.1 · açık kaynak · tamamen tarayıcıda
-          </p>
-          <h1 id="page-title" className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">
-            RAG’in içine <span className="mk-range">mercekle</span> bak.
-          </h1>
-          <p className="max-w-[54ch] text-lg text-ink-muted">
+    <section aria-labelledby="page-title" className="relative overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="mk-aurora -top-40 right-[-10%] size-[34rem] bg-accent-soft" />
+        <div className="mk-aurora top-24 right-[22%] size-[26rem] bg-iris-soft [animation-delay:-7s]" />
+        <div className="mk-aurora -bottom-40 -left-24 size-[30rem] bg-honey-soft [animation-delay:-12s]" />
+        <div className="absolute inset-0 opacity-70 [background-image:linear-gradient(var(--mk-line)_1px,transparent_1px),linear-gradient(90deg,var(--mk-line)_1px,transparent_1px)] [background-size:3rem_3rem] [mask-image:radial-gradient(ellipse_at_30%_20%,black,transparent_70%)]" />
+      </div>
+      <div className="relative mx-auto grid max-w-(--mk-wide) gap-14 px-4 pt-14 pb-20 md:px-8 md:pt-20 md:pb-28 lg:grid-cols-[1.05fr_1fr] lg:items-center">
+        <div className="space-y-8">
+          <Reveal y={10}>
+            <p className="inline-flex items-center gap-2 rounded-full border border-line bg-raised/80 py-1 pr-3 pl-1 text-xs font-medium shadow-card backdrop-blur">
+              <span className="rounded-full bg-accent px-2 py-0.5 font-semibold text-on-accent">v0.1</span>
+              açık kaynak · tamamen tarayıcıda
+            </p>
+          </Reveal>
+          <Reveal delay={0.05}>
+            <h1 id="page-title" className="text-4xl font-semibold tracking-tight text-balance md:text-5xl xl:text-6xl">
+              RAG’in içine <span className="mk-gradient-text">mercekle</span> bak.
+            </h1>
+          </Reveal>
+          <p className="max-w-[52ch] text-lg text-ink-muted md:text-xl md:leading-relaxed">
             Mercek, getirme destekli üretim (RAG) sistemlerini parçalarına ayıran, Türkçe odaklı bir
             eğitim laboratuvarı. Bir sorunun parçalamadan sıralamaya kadar her adımda neye
             dönüştüğünü gör, ayarları değiştir, sonucun neden değiştiğini öğren.
           </p>
-          <div className="flex flex-wrap gap-3">
+          <Reveal delay={0.15} className="flex flex-wrap gap-3">
             <CtaLink href={formatHash('/lab/pipeline')} primary>Laboratuvarı aç</CtaLink>
             <CtaLink href={formatHash('/learn/what-is-rag')}>RAG nedir?</CtaLink>
-          </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-muted">
-            {['Hesap yok', 'Sunucu yok', 'İzleyici yok', 'Model indirme yok'].map((item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" className="size-4 text-accent" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m3.5 8.5 3 3 6-7" />
-                </svg>
-                {item}
-              </li>
-            ))}
-          </ul>
+          </Reveal>
+          <Reveal delay={0.22}>
+            <ul className="flex flex-wrap gap-2 text-sm">
+              {(
+                [
+                  ['Hesap yok', 'accent'],
+                  ['Sunucu yok', 'iris'],
+                  ['İzleyici yok', 'honey'],
+                  ['Model indirme yok', 'sky'],
+                ] as const
+              ).map(([item, hue]) => (
+                <li key={item} className={'flex items-center gap-1.5 rounded-full px-3 py-1 font-medium ' + HUES[hue].soft + ' ' + HUES[hue].text}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m3.5 8.5 3 3 6-7" />
+                  </svg>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
         </div>
 
-        <div className="mk-rise mk-rise-late relative">
-          <div aria-hidden="true" className="absolute -inset-3 rounded-[14px] border border-line bg-surface/60" />
+        <Reveal delay={0.12} y={28} className="relative">
+          <FloatingTag className="mk-float -top-5 -left-4 hidden sm:flex" hue="iris">BM25 · Gerçek algoritma</FloatingTag>
+          <FloatingTag className="mk-float-slow -right-3 -bottom-5 hidden sm:flex" hue="honey">İ → i · I → ı</FloatingTag>
           <section
             aria-labelledby="landing-live"
-            className="relative rounded-lg border border-line bg-raised p-5 shadow-drawer md:p-6"
+            className="mk-border-glow relative rounded-[16px] bg-raised p-5 shadow-drawer md:p-7"
           >
-            <h2 id="landing-live" className="mb-4 flex items-center gap-2 text-sm font-semibold">
-              <span aria-hidden="true" className="relative flex size-2">
+            <h2 id="landing-live" className="mb-5 flex items-center gap-2 text-sm font-semibold">
+              <span aria-hidden="true" className="relative flex size-2.5">
                 <span className="mk-pulse absolute inline-flex size-full rounded-full bg-accent" />
-                <span className="relative inline-flex size-2 rounded-full bg-accent" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-accent" />
               </span>
               Canlı örnek: bu tarayıcıda şu an hesaplandı
             </h2>
@@ -297,33 +408,65 @@ function Hero() {
               <LiveExample />
             </Suspense>
           </section>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
 }
 
+function FloatingTag({ children, className, hue }: { children: ReactNode; className: string; hue: Hue }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={'absolute z-10 items-center gap-1.5 rounded-full border border-line bg-raised px-3 py-1.5 text-xs font-semibold shadow-card ' + HUES[hue].text + ' ' + className}
+    >
+      <span className={'size-1.5 rounded-full ' + HUES[hue].solid} />
+      {children}
+    </span>
+  );
+}
+
+/** The real concept names from the concept map, scrolling past. Decorative: the map itself is the accessible version. */
+function ConceptMarquee() {
+  const items = CONCEPTS.map((concept, index) => ({ label: concept.label, hue: MARQUEE_HUES[index % MARQUEE_HUES.length]! }));
+  return (
+    <div aria-hidden="true" className="mk-marquee-host relative overflow-hidden border-y border-line bg-surface py-4 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
+      <div className="mk-marquee flex w-max gap-3">
+        {[...items, ...items].map((item, index) => (
+          <span key={index} className={'flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium ' + HUES[item.hue].soft + ' ' + HUES[item.hue].text}>
+            <span className={'size-1.5 rounded-full ' + HUES[item.hue].solid} />
+            {item.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function LiveSkeleton() {
   return (
-    <div role="status" className="space-y-3">
+    <div role="status" className="min-h-[41rem] space-y-3 sm:min-h-[33rem] lg:min-h-[35rem]">
       <span className="sr-only">Örnek hesaplanıyor…</span>
       {[80, 60, 95, 70, 85].map((width, index) => (
-        <div key={index} aria-hidden="true" className="h-4 rounded-sm bg-sunken" style={{ width: `${width}%` }} />
+        <div key={index} aria-hidden="true" className="h-4 animate-pulse rounded-sm bg-sunken" style={{ width: `${width}%` }} />
       ))}
     </div>
   );
 }
 
-function Section({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children: ReactNode }) {
+function Section({ id, eyebrow, hue, title, children }: { id: string; eyebrow: string; hue: Hue; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="px-4 py-16 md:px-8 md:py-20">
-      <div className="mx-auto max-w-(--mk-wide) space-y-6">
-        <div className="space-y-2">
-          <p className="text-xs font-semibold tracking-wide text-accent uppercase">{eyebrow}</p>
-          <h2 id={id} className="text-2xl font-semibold tracking-tight md:text-3xl">
+    <section aria-labelledby={id} className="px-4 py-20 md:px-8 md:py-28">
+      <div className="mx-auto max-w-(--mk-wide) space-y-8">
+        <Reveal className="space-y-3">
+          <p className={'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase ' + HUES[hue].soft + ' ' + HUES[hue].text}>
+            <span className={'size-1.5 rounded-full ' + HUES[hue].solid} />
+            {eyebrow}
+          </p>
+          <h2 id={id} className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">
             {title}
           </h2>
-        </div>
+        </Reveal>
         {children}
       </div>
     </section>
@@ -335,13 +478,14 @@ function CtaLink({ href, primary = false, children }: { href: string; primary?: 
     <a
       href={href}
       className={
-        'inline-flex h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-medium transition-colors duration-(--mk-duration-fast) ' +
+        'group inline-flex h-12 items-center justify-center gap-2 rounded-md px-6 text-sm font-semibold transition-[background-color,transform,box-shadow] duration-(--mk-duration-base) hover:-translate-y-0.5 ' +
         (primary
-          ? 'bg-accent text-on-accent hover:bg-[color-mix(in_oklab,var(--mk-accent)_84%,var(--mk-ink))]'
-          : 'border border-line-strong bg-raised text-ink hover:bg-sunken')
+          ? 'bg-accent text-on-accent shadow-glow hover:bg-[color-mix(in_oklab,var(--mk-accent)_84%,var(--mk-ink))]'
+          : 'border border-line-strong bg-raised text-ink shadow-card hover:bg-sunken')
       }
     >
       {children}
+      <span aria-hidden="true" className="transition-transform duration-(--mk-duration-base) group-hover:translate-x-1">→</span>
     </a>
   );
 }

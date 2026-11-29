@@ -8,6 +8,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import { m } from 'motion/react';
 import { formatHash } from '../lib/router/hash';
 import { MEDIA, useMediaQuery } from '../lib/useMediaQuery';
 import { BrandMark } from '../ui/BrandMark';
@@ -15,6 +16,7 @@ import { Button } from '../ui/Button';
 import { Drawer } from '../ui/Drawer';
 import { MenuIcon, PanelRightIcon } from '../ui/icons';
 import { ThemeSwitcher } from '../ui/ThemeSwitcher';
+import { EASE } from '../ui/motion/tokens';
 import { InspectorPanel } from './InspectorPanel';
 import { NavPanel } from './NavPanel';
 import { LANDING_PATH } from './routes';
@@ -109,6 +111,7 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
           Ana içeriğe geç
         </a>
 
+        <div aria-hidden="true" className="mk-gradient-line h-0.5 shrink-0" />
         <header className="flex h-(--mk-topbar-height) shrink-0 items-center gap-3 border-b border-line bg-surface px-3 md:px-4">
           <a href={formatHash(LANDING_PATH)}className="flex items-center gap-2 rounded-sm">
             <BrandMark className="size-6" />
@@ -156,8 +159,15 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
               }
             >
               <Suspense fallback={<Loading />}>
-              <Page />
-            </Suspense>
+                <m.div
+                  key={path}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, ease: [...EASE.standard] }}
+                >
+                  <Page />
+                </m.div>
+              </Suspense>
             </div>
           </main>
 

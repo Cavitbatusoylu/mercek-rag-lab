@@ -5,15 +5,15 @@ export type ButtonSize = 'sm' | 'md';
 
 const BASE =
   'inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-md font-medium ' +
-  'transition-colors duration-(--mk-duration-fast) ease-(--mk-ease-standard) ' +
+  'transition-[background-color,color,box-shadow,transform] duration-(--mk-duration-fast) ease-(--mk-ease-standard) ' +
   'disabled:cursor-not-allowed disabled:opacity-50';
 
 const VARIANTS: Record<ButtonVariant, string> = {
   // Hover mixes the accent toward the ink colour, which raises contrast in
   // both themes instead of washing the button out.
   primary:
-    'bg-accent text-on-accent hover:bg-[color-mix(in_oklab,var(--mk-accent)_84%,var(--mk-ink))]',
-  secondary: 'border border-line-strong text-ink hover:bg-sunken',
+    'bg-accent text-on-accent shadow-glow hover:bg-[color-mix(in_oklab,var(--mk-accent)_84%,var(--mk-ink))] active:translate-y-px',
+  secondary: 'border border-line-strong bg-raised text-ink shadow-card hover:bg-sunken active:translate-y-px',
   ghost: 'text-ink-muted hover:bg-sunken hover:text-ink',
 };
 

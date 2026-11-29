@@ -1,4 +1,4 @@
-import { MotionConfig } from 'motion/react';
+import { LazyMotion, MotionConfig } from 'motion/react';
 import type { ReactNode } from 'react';
 import { MEDIA, useMediaQuery } from '../../lib/useMediaQuery';
 import { DURATION, EASE } from './tokens';
@@ -11,13 +11,19 @@ import { DURATION, EASE } from './tokens';
  * opacity changes are kept. CSS animations are handled separately in
  * src/styles/index.css.
  */
+const loadFeatures = () => import('./features').then((module) => module.default);
+
 export function MotionProvider({ children }: { children: ReactNode }) {
   return (
     <MotionConfig
       reducedMotion="user"
       transition={{ duration: DURATION.base, ease: [...EASE.standard] }}
     >
-      {children}
+      {/* `m` components render immediately and start animating once the
+          features arrive; `strict` forbids the heavier `motion` components. */}
+      <LazyMotion features={loadFeatures} strict>
+        {children}
+      </LazyMotion>
     </MotionConfig>
   );
 }

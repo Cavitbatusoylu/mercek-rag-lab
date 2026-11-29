@@ -1,3 +1,4 @@
+import { m } from 'motion/react';
 import { useRef, type KeyboardEvent } from 'react';
 import type { QueryTrace, QuestionTrace } from '../../core/pipeline/trace';
 import { DIAGNOSIS_COPY, STAGE_LABEL } from '../copy';
@@ -86,12 +87,25 @@ export function StageRail({ stage, onChange, trace, questionTrace }: StageRailPr
             onClick={() => onChange(candidate)}
             className={
               'relative flex items-baseline gap-3 px-3 py-2.5 text-left sm:flex-col sm:gap-0.5 sm:py-3 ' +
-              (selected
-                ? 'bg-accent-soft before:absolute before:inset-x-0 before:bottom-0 before:h-0.5 before:bg-accent'
-                : 'bg-surface hover:bg-sunken')
+              (selected ? 'bg-accent-soft' : 'bg-surface hover:bg-sunken')
             }
           >
-            <span className="font-mono text-xs text-ink-muted">{index + 1}</span>
+            {selected && (
+              <m.span
+                layoutId="stage-rail-indicator"
+                aria-hidden="true"
+                className="mk-gradient-line absolute inset-x-0 bottom-0 h-1"
+                transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+              />
+            )}
+            <span
+              className={
+                'grid size-5 place-items-center rounded-full font-mono text-[0.6875rem] font-semibold transition-colors duration-(--mk-duration-base) ' +
+                (selected ? 'bg-accent text-on-accent' : 'bg-sunken text-ink-muted')
+              }
+            >
+              {index + 1}
+            </span>
             <span className={'text-sm ' + (selected ? 'font-semibold text-ink' : 'font-medium text-ink')}>
               {STAGE_LABEL[candidate]}
             </span>

@@ -35,6 +35,11 @@
   --text-3xl--line-height: 1.15;
   --text-4xl: 3rem;
   --text-4xl--line-height: 1.08;
+  /* Display sizes: landing page headline only. */
+  --text-5xl: 3.75rem;
+  --text-5xl--line-height: 1.04;
+  --text-6xl: 4.5rem;
+  --text-6xl--line-height: 1;
 
   /* Radii carry hierarchy: inline marks < controls < floating surfaces */
   --radius-xs: 2px;
@@ -43,6 +48,8 @@
   --radius-lg: 10px;
 
   --shadow-drawer: 0 10px 40px -12px rgb(0 0 0 / 0.35);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.18);
+  --shadow-glow: 0 10px 34px -10px color-mix(in oklab, var(--mk-accent) 70%, transparent);
 }
 
 @theme inline {
@@ -59,6 +66,12 @@
   --color-accent-soft: var(--mk-accent-soft);
   --color-focus: var(--mk-focus);
   --color-mark: var(--mk-mark-bg);
+  --color-honey: var(--mk-honey);
+  --color-honey-soft: var(--mk-honey-soft);
+  --color-iris: var(--mk-iris);
+  --color-iris-soft: var(--mk-iris-soft);
+  --color-sky: var(--mk-sky);
+  --color-sky-soft: var(--mk-sky-soft);
   --color-success: var(--mk-success);
   --color-success-soft: var(--mk-success-soft);
   --color-warning: var(--mk-warning);
@@ -142,6 +155,102 @@
     animation: mk-pulse 2.4s var(--mk-ease-standard) infinite;
   }
 
+  /* Signature gradient: accent → iris → honey. Used for large display text,
+     hairlines and decoration; body text always stays a solid colour. */
+  .mk-gradient-text {
+    background-image: linear-gradient(
+      100deg,
+      var(--mk-accent) 0%,
+      var(--mk-iris) 35%,
+      var(--mk-honey) 65%,
+      var(--mk-accent) 100%
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: mk-gradient-pan 9s linear infinite;
+  }
+  .mk-gradient-line {
+    background-image: linear-gradient(90deg, var(--mk-accent), var(--mk-iris), var(--mk-honey), var(--mk-accent));
+    background-size: 200% 100%;
+    animation: mk-gradient-pan 12s linear infinite;
+  }
+
+  /* Soft colour fields drifting behind the hero and the closing panel. */
+  .mk-aurora {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(72px);
+    opacity: 0.55;
+    animation: mk-drift 18s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  [data-theme='dark'] .mk-aurora {
+    opacity: 0.38;
+  }
+
+  /* A light trail running around a card's border. */
+  .mk-border-glow {
+    position: relative;
+    isolation: isolate;
+  }
+  .mk-border-glow::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(
+      from var(--mk-angle),
+      transparent 0deg,
+      var(--mk-accent) 60deg,
+      var(--mk-iris) 120deg,
+      var(--mk-honey) 180deg,
+      transparent 240deg
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: mk-spin 6s linear infinite;
+  }
+
+  /* Follows the pointer: cards set --mk-x / --mk-y on pointer move. */
+  .mk-spotlight {
+    background-image: radial-gradient(
+      22rem circle at var(--mk-x, 50%) var(--mk-y, -20%),
+      color-mix(in oklab, var(--mk-hue, var(--mk-accent)) 14%, transparent),
+      transparent 60%
+    );
+  }
+
+  .mk-grow {
+    animation: mk-grow calc(var(--mk-duration-slow) * 2) var(--mk-ease-standard) both;
+  }
+
+  .mk-float {
+    animation: mk-float 7s ease-in-out infinite;
+  }
+  .mk-float-slow {
+    animation: mk-float 9s ease-in-out -3s infinite;
+  }
+
+  .mk-marquee {
+    animation: mk-marquee 48s linear infinite;
+  }
+  .mk-marquee-host:hover .mk-marquee,
+  .mk-marquee-host:focus-within .mk-marquee {
+    animation-play-state: paused;
+  }
+
+  .mk-dash {
+    stroke-dasharray: 6 8;
+    animation: mk-dash 1.6s linear infinite;
+  }
+
   /* Drawer motion: user-triggered, shows where the panel comes from. */
   .mk-scrim[data-state='open'] {
     animation: mk-fade-in var(--mk-duration-base) var(--mk-ease-standard);
@@ -168,6 +277,56 @@
     box-shadow:
       inset 0 -2px 0 var(--mk-accent),
       0 0 0 3px var(--mk-accent);
+  }
+}
+@property --mk-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes mk-spin {
+  to {
+    --mk-angle: 360deg;
+  }
+}
+@keyframes mk-gradient-pan {
+  to {
+    background-position: 220% 0;
+  }
+}
+@keyframes mk-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -6%, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-5%, 5%, 0) scale(0.96);
+  }
+}
+@keyframes mk-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes mk-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes mk-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@keyframes mk-grow {
+  from {
+    transform: scaleX(0);
   }
 }
 @keyframes mk-rise {

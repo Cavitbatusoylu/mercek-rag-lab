@@ -27,7 +27,7 @@ export function LandingShell({ title, Page }: { title: string; Page: ComponentTy
   }, [title]);
 
   return (
-    <div className="min-h-dvh bg-canvas text-ink">
+    <div className="min-h-dvh overflow-x-clip bg-canvas text-ink">
       <a
         href="#main"
         onClick={(event) => {
@@ -39,6 +39,7 @@ export function LandingShell({ title, Page }: { title: string; Page: ComponentTy
         Ana içeriğe geç
       </a>
 
+      <div aria-hidden="true" className="mk-gradient-line fixed inset-x-0 top-0 z-40 h-0.5" />
       <header className="sticky top-0 z-30 border-b border-line bg-[color-mix(in_oklab,var(--mk-canvas)_86%,transparent)] backdrop-blur-md">
         <div className="mx-auto flex h-(--mk-topbar-height) max-w-(--mk-wide) items-center gap-3 px-4 md:px-8">
           <a href={formatHash('/')}className="flex items-center gap-2 rounded-sm">

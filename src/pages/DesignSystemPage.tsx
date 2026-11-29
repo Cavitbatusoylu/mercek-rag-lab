@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { AA_NON_TEXT, AA_TEXT, contrastRatio } from '../design/contrast';
 import { COLOR_TOKENS } from '../design/tokenCatalog';
@@ -187,7 +187,7 @@ export function DesignSystemPage() {
         <div
           className={`flex h-12 items-center rounded-md bg-sunken px-1.5 ${shifted ? 'justify-end' : 'justify-start'}`}
         >
-          <motion.span layout className="block h-9 w-20 rounded-sm bg-accent" aria-hidden="true" />
+          <m.span layout className="block h-9 w-20 rounded-sm bg-accent" aria-hidden="true" />
         </div>
         <Button onClick={() => setShifted((value) => !value)} aria-pressed={shifted}>
           Konumu değiştir

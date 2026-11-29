@@ -2,6 +2,25 @@
 
 ## Yayımlanmamış
 
+### Proje alanı
+- Yeni `#/lab/workspace` sayfası: kendi belgelerinle (.txt, .md, .csv dosyası ya da yapıştırılan metin) küçük bir
+  RAG projesi kurulur. Solda girdi (belgeler, soru, ayarlar), ortada yedi aşamanın ayrıntısı (yükleme, parçalama,
+  dizinleme, sorgu analizi, getirim, sıralama, yanıt üretimi), sağda çıktılar (karar, vurgulu sonuç parçaları,
+  istem önizlemesi, JSON ve Markdown dışa aktarma). Dar ekranda üç bölüm sekmeye dönüşür.
+- Sorgu analizi her terimin kaç parçada geçtiğini ve BM25 idf değerini gösterir; sonuçlarda BM25’in eşleştirdiği
+  sözcükler, getiricinin kendi analiziyle işaretlenir.
+- Küçük belge setlerinde skorlar düşük olduğu için proje alanında “yeterli bilgi yok” eşiği 1,0’dan başlar;
+  sistem susarsa eşiği tek tıkla en iyi skorun altına indiren bir düğme vardır.
+- Belgeler, sorular ve ayarlar yalnızca bu tarayıcıda (`mercek:v1:workspace`) tutulur ve tek düğmeyle silinir.
+- Tanıtım sayfasındaki “Laboratuvarı aç” düğmeleri artık proje alanını açar.
+- Girdi sütununda her zaman açık bir “Metin yaz” alanı vardır: metin yazılır ya da yapıştırılır, biçimi (düz
+  metin, Markdown, CSV) seçilir; başlık boş bırakılırsa ilk satırdan alınır.
+
+### Düzeltmeler
+- Derslerdeki “Cevabı kontrol et”, proje alanındaki “Belge olarak ekle” ve “Çalıştır” düğmeleri artık hiçbir
+  zaman pasif durmaz: eksik bir şey varsa basıldığında ne yapılması gerektiğini söyler.
+- Kaynak penceresinde işareti kaldırmak ya da başka belgeye geçmek pencereyi kapatmaz.
+
 ### Tasarım
 - Renk paleti genişletildi: etkileşim vurgusunun yanına bal, süsen ve gök spektrum tonları (açık ve
   koyu tema, tüm metin/zemin çiftleri WCAG AA testli).

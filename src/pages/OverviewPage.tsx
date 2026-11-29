@@ -15,7 +15,9 @@ export function OverviewPage() {
 
       <PageSection id="overview-status" title="Şu an ne hazır?">
         <p>
-          Laboratuvar çalışıyor. <a href={formatHash('/lab/pipeline')} className={LINK}>Boru hattı</a>{' '}
+          Laboratuvar çalışıyor. <a href={formatHash('/lab/workspace')} className={LINK}>Proje alanında</a>{' '}
+          kendi belgelerini (.txt, .md, .csv) ekleyip onlara soru sorabilir, her aşamayı ve sonuçları yan yana
+          görebilirsin. Örnek veriyle çalışan <a href={formatHash('/lab/pipeline')} className={LINK}>boru hattı</a>{' '}
           sayfasında bir soruyu yükleme, parçalama, getirim, sıralama ve değerlendirme aşamalarından
           geçirip her adımın çıktısını görebilirsin.{' '}
           <a href={formatHash('/lab/compare')} className={LINK}>Yan yana deney</a> sayfası aynı soruyu

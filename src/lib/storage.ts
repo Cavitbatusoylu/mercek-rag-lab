@@ -11,6 +11,8 @@ export const STORAGE_KEYS = {
   theme: 'mercek:v1:theme',
   /** Lesson progress (completed lessons, solved exercises). */
   progress: 'mercek:v1:progress',
+  /** Project workspace: the visitor's own documents, questions and settings. */
+  workspace: 'mercek:v1:workspace',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

@@ -32,6 +32,12 @@ interface AppShellProps {
   Inspector?: ComponentType | undefined;
   /** Wide pages (the lab) use more of the content area than reading pages. */
   wide?: boolean | undefined;
+  /**
+   * The page fills the whole area under the top bar and lays out its own
+   * columns (the project workspace). Navigation opens from the top bar as
+   * a drawer, and there is no inspector.
+   */
+  fill?: boolean | undefined;
 }
 
 /**
@@ -40,9 +46,9 @@ interface AppShellProps {
  *   >= 48rem : navigation | content   (inspector opens as a drawer)
  *   <  48rem : content + bottom bar   (both side panels open as drawers)
  */
-export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide = false }: AppShellProps) {
-  const navDocked = useMediaQuery(MEDIA.navDocked);
-  const inspectorDocked = useMediaQuery(MEDIA.inspectorDocked);
+export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide = false, fill = false }: AppShellProps) {
+  const navDocked = useMediaQuery(MEDIA.navDocked) && !fill;
+  const inspectorDocked = useMediaQuery(MEDIA.inspectorDocked) && !fill;
   const [navOpen, setNavOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
@@ -113,14 +119,20 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
 
         <div aria-hidden="true" className="mk-gradient-line h-0.5 shrink-0" />
         <header className="flex h-(--mk-topbar-height) shrink-0 items-center gap-3 border-b border-line bg-surface px-3 md:px-4">
-          <a href={formatHash(LANDING_PATH)}className="flex items-center gap-2 rounded-sm">
+          {fill && (
+            <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={openNav}>
+              <MenuIcon className="text-base" />
+              Menü
+            </Button>
+          )}
+          <a href={formatHash(LANDING_PATH)} className="flex items-center gap-2 rounded-sm">
             <BrandMark className="size-6" />
             <span className="text-base font-semibold">Mercek</span>
             <span className="text-base text-ink-muted">RAG Lab</span>
             <span className="sr-only"> ana sayfası</span>
           </a>
           <div className="ml-auto flex items-center gap-2">
-            {navDocked && !inspectorDocked && (
+            {navDocked && !inspectorDocked && !fill && (
               <Button
                 size="sm"
                 variant="ghost"
@@ -150,8 +162,13 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
             ref={mainRef}
             tabIndex={-1}
             aria-labelledby="page-title"
-            className="min-w-0 flex-1 overflow-y-auto outline-none"
+            className={'min-w-0 flex-1 outline-none ' + (fill ? 'overflow-hidden' : 'overflow-y-auto')}
           >
+            {fill ? (
+              <Suspense fallback={<Loading />}>
+                <Page />
+              </Suspense>
+            ) : (
             <div
               className={
                 'mx-auto px-4 py-8 md:px-8 ' +
@@ -169,6 +186,7 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
                 </m.div>
               </Suspense>
             </div>
+            )}
           </main>
 
           {inspectorDocked && (
@@ -183,7 +201,7 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
           )}
         </div>
 
-        {!navDocked && (
+        {!navDocked && !fill && (
           <div className="grid h-(--mk-bottombar-height) shrink-0 grid-cols-2 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
             <BottomBarButton label="Menü" onClick={openNav}>
               <MenuIcon />
@@ -203,6 +221,7 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
         >
           <NavPanel currentPath={path} onNavigate={closeNavAfterNavigation} />
         </Drawer>
+        {!fill && (
         <Drawer
           open={inspectorIsDrawer}
           onOpenChange={setInspectorOpen}
@@ -214,6 +233,7 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
             <Inspector />
           </Suspense>
         </Drawer>
+        )}
       </div>
     </ShellContext.Provider>
   );

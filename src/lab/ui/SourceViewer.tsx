@@ -61,11 +61,18 @@ function LineText({
  * the lab (evidence, a chunk, a result) is marked here and scrolled into
  * view; offsets index the same canonical text the pipeline used.
  */
-export function SourceViewer() {
+export function SourceViewer({
+  sources = SOURCES,
+  showHeading = true,
+}: {
+  /** Documents to show; the bundled samples by default. Must not be empty. */
+  sources?: readonly SourceDocument[];
+  showHeading?: boolean;
+} = {}) {
   const mark = useSourceMark();
-  const [chosenId, setChosenId] = useState(SOURCES[0]!.id);
+  const [chosenId, setChosenId] = useState(sources[0]!.id);
   const activeId = mark?.sourceId ?? chosenId;
-  const source = SOURCES.find((candidate) => candidate.id === activeId) ?? SOURCES[0]!;
+  const source = sources.find((candidate) => candidate.id === activeId) ?? sources[0]!;
   const lineStarts = useMemo(() => computeLineStarts(source.text), [source.text]);
   const lines = useMemo(() => linesOf(source.text, lineStarts), [source.text, lineStarts]);
   const range = mark && mark.sourceId === source.id ? mark.range : null;
@@ -91,11 +98,11 @@ export function SourceViewer() {
   return (
     <section aria-labelledby="source-viewer-title" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="source-viewer-title" className="text-xl font-semibold">
+        <h2 id="source-viewer-title" className={showHeading ? 'text-xl font-semibold' : 'sr-only'}>
           Kaynak metin
         </h2>
         <div className="flex flex-wrap gap-1" role="group" aria-label="Kaynak seç">
-          {SOURCES.map((candidate) => (
+          {sources.map((candidate) => (
             <Button
               key={candidate.id}
               size="sm"
@@ -103,7 +110,7 @@ export function SourceViewer() {
               aria-pressed={candidate.id === source.id}
               onClick={() => choose(candidate.id)}
             >
-              {TYPE_LABEL[candidate.type]}
+              {sources === SOURCES ? TYPE_LABEL[candidate.type] : candidate.title}
             </Button>
           ))}
         </div>

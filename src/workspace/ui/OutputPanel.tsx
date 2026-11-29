@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useState } from 'react';
+import { describeChunk, formatScore, formatScorePair } from '../../core/pipeline/format';
+import type { QueryTrace } from '../../core/pipeline/trace';
+import { downloadText } from '../../lab/download';
+import { formatInteger } from '../../lab/format';
+import { REGISTRIES } from '../../lab/runs';
+import { RevealChunkButton } from '../../lab/ui/parts';
+import { Button } from '../../ui/Button';
+import { ImplementationBadge } from '../../ui/ImplementationBadge';
+import type { WorkspaceDocument } from '../documents';
+import { analyzerOptions, buildExport, buildWorkspacePrompt, exportMarkdown } from '../run';
+import { ColumnHeading, HighlightTerms, Section } from './parts';
+
+interface OutputPanelProps {
+  documents: readonly WorkspaceDocument[];
+  trace: QueryTrace | null;
+  /** Lowers the “yeterli bilgi yok” threshold (the settings live in the store). */
+  onSetThreshold: (minScore: number) => void;
+}
+
+export function OutputPanel({ documents, trace, onSetThreshold }: OutputPanelProps) {
+  return (
+    <div className="space-y-7 p-4 md:p-5">
+      <ColumnHeading step={3} title="Çıktılar" lead="Sistemin sunduğu parçalar, dil modeline gidecek istem ve dışa aktarma." />
+      {documents.length === 0 ? (
+        <p className="text-sm text-ink-muted">Belge eklediğinde ve bir soru çalıştırdığında sonuçlar burada görünür.</p>
+      ) : !trace ? (
+        <p className="text-sm text-ink-muted">Belgeler hazır. Soldaki kutuya bir soru yazıp “Çalıştır”a bas.</p>
+      ) : (
+        <Results documents={documents} trace={trace} onSetThreshold={onSetThreshold} />
+      )}
+    </div>
+  );
+}
+
+function Results({ documents, trace, onSetThreshold }: Required<OutputPanelProps> & { trace: QueryTrace }) {
+  const { presented, abstained, topScore } = trace.ranking.output;
+  const { minScore } = trace.config;
+  const terms = useMemo(() => new Set(trace.retrieval.output.queryTerms ?? []), [trace]);
+  const options = analyzerOptions(trace.config);
+  const prompt = presented.length > 0 ? buildWorkspacePrompt(trace.query, presented) : null;
+  const [topText, thresholdText] = formatScorePair(topScore ?? 0, minScore);
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+
+  return (
+    <>
+      <Section title="Karar">
+        <p className="text-sm">“{trace.query}”</p>
+        <p className={'rounded-md px-3 py-2 text-sm ' + (abstained ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success')} role="status">
+          {topScore === null
+            ? 'Hiçbir parça sorudaki terimleri içermiyor. Sistem “yeterli bilgi yok” dedi.'
+            : abstained
+              ? `En iyi skor (${topText}) eşiğin (${thresholdText}) altında. Sistem “yeterli bilgi yok” dedi.`
+              : `${formatInteger(presented.length)} parça sunuldu. En iyi skor ${topText}, eşik ${thresholdText}.`}
+        </p>
+        {abstained && topScore !== null && (
+          <div className="space-y-2">
+            <p className="text-xs text-ink-muted">
+              Eşik sabit bir skordur; küçük belge setlerinde skorlar da küçük olur. Eşiği düşürebilir ya da soruyu belgelerdeki
+              sözcüklerle yeniden yazabilirsin.
+            </p>
+            <Button size="sm" onClick={() => onSetThreshold(Math.floor(topScore * 10) / 10)}>
+              Eşiği {formatScore(Math.floor(topScore * 10) / 10)} yap ve yeniden dene
+            </Button>
+          </div>
+        )}
+      </Section>
+
+      {presented.length > 0 && (
+        <Section title={`Sunulan parçalar (${presented.length})`}>
+          <p className="text-xs text-ink-muted">Vurgulu sözcükler, BM25’in bu parçada eşleştirdiği sorgu terimleridir.</p>
+          <ol className="space-y-3">
+            {presented.map((candidate) => (
+              <li key={candidate.chunk.id} className="space-y-2 rounded-md border border-line bg-raised p-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <span className="text-sm font-semibold tabular-nums">
+                    {candidate.rank}. <span className="font-normal text-ink-muted">skor {formatScore(candidate.score)}</span>
+                  </span>
+                  <RevealChunkButton chunk={candidate.chunk} />
+                </div>
+                <p className="text-xs text-ink-muted">{describeChunk(candidate.chunk)}</p>
+                <p className="max-h-48 overflow-y-auto text-sm whitespace-pre-wrap">
+                  <HighlightTerms text={candidate.chunk.text} terms={terms} options={options} />
+                </p>
+                {candidate.breakdown && candidate.breakdown.length > 0 && (
+                  <p className="text-xs text-ink-muted">
+                    Katkılar:{' '}
+                    {candidate.breakdown.map((part) => `${part.term} ${formatScore(part.contribution)}`).join(' · ')}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
+
+      <Section title="İstem önizlemesi" action={<ImplementationBadge kind="simulation" />}>
+        {prompt ? (
+          <>
+            <p className="text-xs text-ink-muted">
+              Bir dil modeline gidecek istem. Gerçekten sunulan parçalardan kurulur; Mercek bunu hiçbir yere göndermez.
+            </p>
+            <pre tabIndex={0} aria-label="Dil modeline gidecek istem" className="max-h-72 overflow-auto rounded-md bg-sunken p-3 font-mono text-xs whitespace-pre-wrap">
+              {prompt}
+            </pre>
+            <CopyTextButton text={prompt} />
+          </>
+        ) : (
+          <p className="text-sm text-ink-muted">Sunulan parça olmadığı için istem kurulmadı. Bir dil modeli bu durumda bağlamsız kalırdı.</p>
+        )}
+      </Section>
+
+      <Section title="Dışa aktar">
+        <p className="text-xs text-ink-muted">Dosyalar bu tarayıcıda oluşturulup doğrudan indirilir.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            onClick={() =>
+              downloadText(`mercek-proje-${stamp}.json`, 'application/json', JSON.stringify(buildExport(documents, trace), null, 2))
+            }
+          >
+            JSON indir
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => downloadText(`mercek-proje-${stamp}.md`, 'text/markdown', exportMarkdown(REGISTRIES, buildExport(documents, trace)))}
+          >
+            Markdown indir
+          </Button>
+        </div>
+      </Section>
+
+      <Section title="Neden metrik yok?">
+        <p className="text-xs text-ink-muted">
+          Recall, MRR ve nDCG, doğru cevabın belgelerde nerede olduğu bilindiğinde hesaplanabilir. Kendi belgelerinde bu bilgi
+          yok, bu yüzden uydurma bir puan gösterilmez. Metrikleri ve hata teşhisini görmek için örnek veriyle çalışan{' '}
+          <a href="#/lab/pipeline" className="text-accent underline underline-offset-2">
+            boru hattı
+          </a>{' '}
+          sayfasını kullan.
+        </p>
+      </Section>
+    </>
+  );
+}
+
+function CopyTextButton({ text }: { text: string }) {
+  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  useEffect(() => {
+    if (status === 'idle') return;
+    const timer = window.setTimeout(() => setStatus('idle'), 3000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+  return (
+    <div className="flex items-center gap-3">
+      <Button
+        size="sm"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+            setStatus('copied');
+          } catch {
+            setStatus('failed');
+          }
+        }}
+      >
+        İstemi kopyala
+      </Button>
+      <span role="status" className="text-xs text-ink-muted">
+        {status === 'copied' && 'Panoya kopyalandı.'}
+        {status === 'failed' && 'Tarayıcı panoya yazmaya izin vermedi; metni seçip kopyalayabilirsin.'}
+      </span>
+    </div>
+  );
+}

@@ -13,6 +13,7 @@ Genel tanıtım ve kurulum için [README](../README.md), ölçülen sonuçlar i�
 - [Pipeline ve trace](#pipeline-ve-trace)
 - [Hata teşhisi](#hata-teşhisi)
 - [Laboratuvar](#laboratuvar)
+- [Proje alanı](#proje-alanı)
 - [Türkçe katmanı, dersler ve kavram haritası](#türkçe-katmanı-dersler-ve-kavram-haritası)
 - [Tanıtım sayfası](#tanıtım-sayfası)
 - [Değerlendirme seti](#değerlendirme-seti)
@@ -206,6 +207,32 @@ tarayıcıda hesaplanır.
 - Süreler bir yapılandırma ilk kez çalıştırıldığında `performance.now()` ile ölçülür; aynı
   ayarlara dönüldüğünde önbellekteki o çalıştırma gösterilir.
 - Laboratuvar kodu ilk ziyarette ayrı bir paket olarak yüklenir; okuma sayfaları onu indirmez.
+
+## Proje alanı
+
+`#/lab/workspace` (`src/workspace/`), ziyaretçinin kendi belgeleriyle aynı pipeline’ı çalıştırır.
+Uygulama kabuğu bu sayfada `fill` düzeninde açılır: üst çubuk kalır, gezinme bir çekmeceye taşınır
+ve sayfa kendi üç sütununu çizer (64 rem altında sekmeler).
+
+- **Girdi** (`ui/InputPanel.tsx`): dosya bırakma/seçme (.txt, .md, .markdown, .csv; dosya başına
+  1 MB, en fazla 20 belge, toplam 2 milyon karakter), metin yapıştırma, örnek projeyi yükleme,
+  belgeleri yeniden adlandırma ve kaldırma, soru ve son sorular, ayar formu (`ConfigForm`).
+  Her belge `createDocument` ile doğrulanır ve kanonik metne çevrilir; neyin değiştiği (BOM,
+  satır sonları, NFC) kaydedilir ve yükleme aşamasında gösterilir.
+- **Aşamalar** (`ui/StagesPanel.tsx`): yükleme, parçalama, dizinleme, sorgu analizi, getirim,
+  sıralama ve yanıt üretimi açılır kartlar hâlindedir. Yükleme, parçalama, getirim ve sıralama
+  laboratuvarın kendi görünümleridir (`LoadingView`, `ChunkingView`, `RetrievalView`,
+  `RankingView`); kaynak listesi parametre olarak verilir. Sorgu analizi her terim için geçtiği
+  parça sayısını ve idf’i verir (`queryTermStats`). Bu değer kesindir: sorgu terimini içeren her
+  parçanın BM25 skoru pozitiftir, dolayısıyla aday listesinde terim dökümüyle yer alır.
+- **Çıktılar** (`ui/OutputPanel.tsx`): karar, sunulan parçalar (eşleşen sözcükler getiricinin
+  `analyze` çıktısıyla işaretlenir), istem önizlemesi (Simülasyon, hiçbir yere gönderilmez),
+  JSON ve Markdown dışa aktarma. Doğru kanıt bilinmediği için metrik ve teşhis hesaplanmaz.
+- **Saklama** (`store.ts`): belgeler, soru, son sorular ve ayarlar `mercek:v1:workspace`
+  anahtarında tutulur; okunurken her kayıt doğrulanır, bozuk olan atılır. Tarayıcı yazmaya izin
+  vermezse arayüz projenin yenilemede kaybolacağını söyler.
+- Proje alanında “yeterli bilgi yok” eşiği 1,0’dan başlar (`WORKSPACE_MIN_SCORE`): az parçalı
+  bir sette idf, dolayısıyla skorlar düşüktür.
 
 ## Türkçe katmanı, dersler ve kavram haritası
 

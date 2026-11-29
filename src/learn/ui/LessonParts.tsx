@@ -53,11 +53,14 @@ export function Exercise({ lessonId, id, prompt, options, correctId, explanation
   const solvedBefore = lessonProgress(state, lessonId).solved.includes(id);
   const [choice, setChoice] = useState<string | null>(null);
   const [checked, setChecked] = useState<string | null>(null);
+  // Set when “Cevabı kontrol et” is pressed with nothing chosen, so the button never looks dead.
+  const [needsChoice, setNeedsChoice] = useState(false);
 
   // After "İlerlemeyi sıfırla" the exercise starts over, so it cannot keep saying "Doğru".
   useEffect(() => {
     setChoice(null);
     setChecked(null);
+    setNeedsChoice(false);
   }, [resets]);
   const correct = checked !== null && checked === correctId;
 
@@ -66,7 +69,10 @@ export function Exercise({ lessonId, id, prompt, options, correctId, explanation
       className="space-y-4 rounded-md border border-line bg-raised p-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (choice === null) return;
+        if (choice === null) {
+          setNeedsChoice(true);
+          return;
+        }
         setChecked(choice);
         if (choice === correctId) markExerciseSolved(lessonId, id);
       }}
@@ -86,6 +92,7 @@ export function Exercise({ lessonId, id, prompt, options, correctId, explanation
                 onChange={() => {
                   setChoice(option.id);
                   setChecked(null);
+                  setNeedsChoice(false);
                 }}
                 className="mt-1 size-4 shrink-0 accent-(--mk-accent)"
               />
@@ -95,12 +102,15 @@ export function Exercise({ lessonId, id, prompt, options, correctId, explanation
         })}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" size="sm" variant="primary" disabled={choice === null}>
+        <Button type="submit" size="sm" variant="primary">
           Cevabı kontrol et
         </Button>
         {solvedBefore && checked === null && <span className="text-sm text-success">Bu soruyu daha önce doğru cevapladın.</span>}
       </div>
       <div role="status" aria-live="polite">
+        {needsChoice && checked === null && (
+          <p className="rounded-md bg-sunken px-3 py-2 text-sm">Önce yukarıdaki seçeneklerden birini işaretle.</p>
+        )}
         {checked !== null &&
           (correct ? (
             <div className="space-y-1 rounded-md bg-success-soft px-3 py-2 text-sm">

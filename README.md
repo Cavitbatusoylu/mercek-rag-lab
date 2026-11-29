@@ -48,6 +48,7 @@ kendine özgü sorunlarıyla (ekler, I/İ dönüşümü, aksanlar) birlikte yapa
 | Bölüm | Adres | Ne sunar? |
 | --- | --- | --- |
 | **Tanıtım** | `#/` | Sayfa açılırken gerçekten çalışan canlı bir örnek: sorgu terimleri, ilk sonuçlar, metrikler, teşhis |
+| **Proje alanı** | `#/lab/workspace` | Kendi belgelerinle (.txt, .md, .csv) küçük bir RAG projesi: solda girdi, ortada her aşamanın ayrıntısı, sağda sonuçlar, istem ve dışa aktarma |
 | **Boru hattı** | `#/lab/pipeline` | Bir soruyu yükleme → parçalama → getirim → sıralama → değerlendirme boyunca izleme; skorlar, terim katkıları, hata teşhisi |
 | **Yan yana deney** | `#/lab/compare` | İki yapılandırmayı aynı soruda ve tüm sette karşılaştırma; JSON ve Markdown dışa aktarma |
 | **Türkçe katmanı** | `#/lab/turkish` | Tokenizer doğurganlığı, I/İ tuzağı, ek kırpma ve aksan katlamanın BM25’e etkisi |
@@ -149,8 +150,9 @@ Rapor koddan üretilir ve bir test onu güncel tutar.
 
 - Sunucu, hesap, analitik, izleyici ya da dış servis çağrısı yoktur. Yazı tipleri de
   uygulamayla birlikte paketlenir.
-- Yalnızca tema tercihi (`mercek:v1:theme`) ve ders ilerlemesi (`mercek:v1:progress`)
-  tarayıcının `localStorage` alanında tutulur ve arayüzden sıfırlanabilir.
+- Yalnızca tema tercihi (`mercek:v1:theme`), ders ilerlemesi (`mercek:v1:progress`) ve proje
+  alanındaki belgeler, sorular ve ayarlar (`mercek:v1:workspace`) tarayıcının `localStorage`
+  alanında tutulur ve arayüzden silinebilir. Eklediğin belgeler hiçbir yere yüklenmez.
 - Laboratuvar ayarları yalnızca adres çubuğundaki bağlantıda durur. Dışa aktarılan dosyalar
   tarayıcıda oluşturulur.
 
@@ -187,6 +189,7 @@ src/
   core/    sözleşmeler, yükleyiciler, parçalayıcılar, tokenizer’lar, BM25, metrikler, pipeline
   data/    örnek kaynaklar ve değerlendirme seti
   lab/     laboratuvar mantığı ve arayüzü
+  workspace/ proje alanı: kullanıcı belgeleri, saklama, çalıştırma ve üç sütunlu arayüz
   learn/   dersler ve kavram haritası
   pages/   tanıtım ve diğer sayfalar
   design/  kontrast hesabı ve renk jetonu kataloğu

@@ -5,7 +5,7 @@ import { StageHeader, TableScroll, TD, TH } from '../parts';
 
 const TYPE_LABEL = { text: 'Düz metin', markdown: 'Markdown', csv: 'CSV' } as const;
 
-export function LoadingView({ trace }: { trace: QueryTrace }) {
+export function LoadingView({ trace }: { trace: Pick<QueryTrace, 'corpus'> }) {
   const { loading } = trace.corpus;
   return (
     <div className="space-y-6">

@@ -29,6 +29,6 @@ export function App() {
     return <LandingShell title={route.title} Page={route.Page} />;
   }
   return (
-    <AppShell path={route.path} title={route.title} Page={route.Page} Inspector={route.Inspector} wide={route.wide} />
+    <AppShell path={route.path} title={route.title} Page={route.Page} Inspector={route.Inspector} wide={route.wide} fill={route.layout === 'workspace'} />
   );
 }

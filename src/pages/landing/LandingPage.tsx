@@ -322,7 +322,7 @@ export function LandingPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                <CtaLink href={formatHash('/lab/pipeline')} primary>Laboratuvarı aç</CtaLink>
+                <CtaLink href={formatHash('/lab/workspace')} primary>Proje alanını aç</CtaLink>
                 <a
                   href={formatHash('/learn/what-is-rag')}
                   className="inline-flex h-12 items-center justify-center rounded-md border border-current/40 px-6 text-sm font-semibold transition-colors duration-(--mk-duration-fast) hover:bg-canvas/10"
@@ -366,7 +366,7 @@ function Hero() {
             dönüştüğünü gör, ayarları değiştir, sonucun neden değiştiğini öğren.
           </p>
           <Reveal delay={0.15} className="flex flex-wrap gap-3">
-            <CtaLink href={formatHash('/lab/pipeline')} primary>Laboratuvarı aç</CtaLink>
+            <CtaLink href={formatHash('/lab/workspace')} primary>Proje alanını aç</CtaLink>
             <CtaLink href={formatHash('/learn/what-is-rag')}>RAG nedir?</CtaLink>
           </Reveal>
           <Reveal delay={0.22}>

@@ -1,0 +1,419 @@
+import { useId, useRef, useState, type DragEvent } from 'react';
+import type { SourceType } from '../../core/types';
+import { SOURCES } from '../../data/sources';
+import { formatInteger } from '../../lab/format';
+import { ConfigForm } from '../../lab/ui/ConfigForm';
+import { Button } from '../../ui/Button';
+import {
+  ACCEPTED_EXTENSIONS,
+  createDocument,
+  detectType,
+  titleFromText,
+  LIMITS,
+  TYPE_LABEL,
+  type WorkspaceDocument,
+} from '../documents';
+import type { WorkspaceState, WorkspaceStore } from '../store';
+import { ColumnHeading, Section } from './parts';
+
+interface Notice {
+  readonly tone: 'info' | 'error';
+  readonly text: string;
+}
+
+const FIELD = 'w-full rounded-md border border-line-strong bg-raised px-2.5 py-2 text-sm';
+
+export function InputPanel({ store, state }: { store: WorkspaceStore; state: WorkspaceState }) {
+  const [notices, setNotices] = useState<readonly Notice[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const ids = useId();
+
+  async function addFiles(files: readonly File[]) {
+    const added: WorkspaceDocument[] = [];
+    const messages: Notice[] = [];
+    for (const file of files) {
+      const type = detectType(file.name);
+      if (!type) {
+        messages.push({ tone: 'error', text: `${file.name}: desteklenmeyen biçim. Kabul edilenler: ${ACCEPTED_EXTENSIONS.join(', ')}.` });
+        continue;
+      }
+      if (file.size > LIMITS.maxFileBytes) {
+        messages.push({ tone: 'error', text: `${file.name}: dosya 1 MB sınırından büyük.` });
+        continue;
+      }
+      let raw: string;
+      try {
+        raw = await file.text();
+      } catch {
+        messages.push({ tone: 'error', text: `${file.name}: dosya okunamadı.` });
+        continue;
+      }
+      const result = createDocument({ raw, type, fileName: file.name }, [...store.get().documents, ...added]);
+      if (result.ok) added.push(result.document);
+      else messages.push({ tone: 'error', text: `${file.name}: ${result.reason}` });
+    }
+    if (added.length > 0) {
+      store.addDocuments(added);
+      messages.unshift({ tone: 'info', text: `${added.length} belge eklendi.` });
+    }
+    setNotices(messages);
+  }
+
+  function onDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setDragging(false);
+    void addFiles([...event.dataTransfer.files]);
+  }
+
+  function loadSample() {
+    const documents: WorkspaceDocument[] = [];
+    for (const source of SOURCES) {
+      const result = createDocument({ raw: source.text, type: source.type, title: source.title, fileName: source.fileName }, documents);
+      if (result.ok) documents.push(result.document);
+    }
+    store.replaceDocuments(documents);
+    setNotices([{ tone: 'info', text: 'Örnek proje yüklendi: arıcılık konulu üç belge.' }]);
+  }
+
+  return (
+    <div className="space-y-7 p-4 md:p-5">
+      <ColumnHeading step={1} title="Girdi" lead="Belgelerini ekle, sorunu yaz. Her şey bu tarayıcıda işlenir; hiçbir dosya yüklenmez." />
+
+      <Section title="Belge ekle">
+        <PasteForm store={store} onNotice={(notice) => setNotices([notice])} />
+
+        <p className="flex items-center gap-3 text-xs text-ink-muted" aria-hidden="true">
+          <span className="h-px flex-1 bg-line" />
+          ya da
+          <span className="h-px flex-1 bg-line" />
+        </p>
+
+        <div
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          className={
+            'space-y-3 rounded-lg border-2 border-dashed p-4 text-center transition-colors ' +
+            (dragging ? 'border-accent bg-accent-soft' : 'border-line-strong bg-raised')
+          }
+        >
+          <p className="text-sm font-medium">Dosya yükle</p>
+          <p className="text-sm">Dosyaları buraya bırak ya da seç</p>
+          <p className="text-xs text-ink-muted">.txt, .md, .csv · dosya başına en fazla 1 MB · en fazla {LIMITS.maxDocuments} belge</p>
+          <input
+            ref={fileInput}
+            id={`${ids}-file`}
+            type="file"
+            multiple
+            accept={ACCEPTED_EXTENSIONS.join(',')}
+            className="sr-only"
+            onChange={(event) => {
+              const files = [...(event.currentTarget.files ?? [])];
+              event.currentTarget.value = '';
+              void addFiles(files);
+            }}
+          />
+          <Button size="sm" variant="primary" onClick={() => fileInput.current?.click()}>
+            Dosya seç
+          </Button>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={loadSample}>
+            Örnek projeyi yükle
+          </Button>
+        </div>
+
+        {notices.length > 0 && (
+          <ul aria-live="polite" className="space-y-1">
+            {notices.map((notice, index) => (
+              <li
+                key={index}
+                className={'rounded-md px-2.5 py-1.5 text-sm ' + (notice.tone === 'error' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success')}
+              >
+                {notice.text}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={`Belgeler (${state.documents.length})`}>
+        {state.documents.length === 0 ? (
+          <p className="text-sm text-ink-muted">Henüz belge yok. Dosya ekle, metin yapıştır ya da örnek projeyi yükle.</p>
+        ) : (
+          <>
+            <ul className="space-y-2">
+              {state.documents.map((document) => (
+                <DocumentRow key={document.id} document={document} store={store} />
+              ))}
+            </ul>
+            <p className="text-xs text-ink-muted">
+              Toplam {formatInteger(state.documents.reduce((sum, d) => sum + d.text.length, 0))} karakter.
+            </p>
+          </>
+        )}
+      </Section>
+
+      <QuestionForm store={store} state={state} />
+
+      <Section title="Ayarlar">
+        <details className="group rounded-md border border-line">
+          <summary className="cursor-pointer list-none rounded-md px-3 py-2 text-sm font-medium hover:bg-sunken">
+            <span className="inline-block transition-transform group-open:rotate-90" aria-hidden="true">
+              ›
+            </span>{' '}
+            Parçalama, getirim ve eşikler
+          </summary>
+          <div className="border-t border-line p-3">
+            <ConfigForm config={state.config} defaults={store.defaults} idPrefix="workspace" onChange={(config) => store.setConfig(config)} />
+          </div>
+        </details>
+      </Section>
+
+      <Section title="Veriler">
+        <p className="text-xs text-ink-muted">
+          Belgeler, sorular ve ayarlar yalnızca bu tarayıcının yerel deposunda (localStorage) tutulur.
+          {state.persisted ? '' : ' Tarayıcı kaydetmeye izin vermedi: sayfa yenilenince proje kaybolur.'}
+        </p>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={state.documents.length === 0 && state.history.length === 0 && state.query === ''}
+          onClick={() => {
+            store.reset();
+            setNotices([{ tone: 'info', text: 'Proje temizlendi.' }]);
+          }}
+        >
+          Projeyi temizle
+        </Button>
+      </Section>
+    </div>
+  );
+}
+
+function PasteForm({ store, onNotice }: { store: WorkspaceStore; onNotice: (notice: Notice) => void }) {
+  const [title, setTitle] = useState('');
+  const [type, setType] = useState<SourceType>('text');
+  const [text, setText] = useState('');
+  const ids = useId();
+
+  return (
+    <form
+      aria-labelledby={`${ids}-heading`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const result = createDocument({ raw: text, type, title: title.trim() || titleFromText(text) }, store.get().documents);
+        if (!result.ok) {
+          onNotice({ tone: 'error', text: result.reason });
+          return;
+        }
+        store.addDocuments([result.document]);
+        setTitle('');
+        setText('');
+        onNotice({ tone: 'info', text: `“${result.document.title}” eklendi.` });
+      }}
+      className="space-y-3 rounded-lg border border-line bg-raised p-3"
+    >
+      <p id={`${ids}-heading`} className="text-sm font-medium">
+        Metin yaz
+      </p>
+      <div className="space-y-1">
+        <label htmlFor={`${ids}-text`} className="block text-xs text-ink-muted">
+          Metin
+        </label>
+        <textarea
+          id={`${ids}-text`}
+          value={text}
+          onChange={(e) => setText(e.currentTarget.value)}
+          rows={7}
+          placeholder="Notlarını, bir makaleyi ya da herhangi bir metni buraya yaz veya yapıştır."
+          className={FIELD}
+        />
+        <p className="text-right text-xs text-ink-muted tabular-nums">{formatInteger(text.length)} karakter</p>
+      </div>
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <div className="space-y-1">
+          <label htmlFor={`${ids}-title`} className="block text-xs text-ink-muted">
+            Başlık (isteğe bağlı)
+          </label>
+          <input
+            id={`${ids}-title`}
+            value={title}
+            onChange={(e) => setTitle(e.currentTarget.value)}
+            placeholder={text.trim() ? titleFromText(text) : 'İlk satırdan alınır'}
+            className={FIELD}
+          />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={`${ids}-type`} className="block text-xs text-ink-muted">
+            Biçim
+          </label>
+          <select id={`${ids}-type`} value={type} onChange={(e) => setType(e.currentTarget.value as SourceType)} className={FIELD}>
+            {(Object.keys(TYPE_LABEL) as SourceType[]).map((value) => (
+              <option key={value} value={value}>
+                {TYPE_LABEL[value]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <p className="text-xs text-ink-muted">
+        Markdown seçersen # başlıkları bölüm olur; CSV seçersen ilk satır sütun adlarıdır.
+      </p>
+      <Button type="submit" size="sm" variant="primary">
+        Belge olarak ekle
+      </Button>
+    </form>
+  );
+}
+
+function DocumentRow({ document, store }: { document: WorkspaceDocument; store: WorkspaceStore }) {
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(document.title);
+  const ids = useId();
+  return (
+    <li className="space-y-1.5 rounded-md border border-line bg-raised p-2.5">
+      {editing ? (
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            store.renameDocument(document.id, title);
+            setEditing(false);
+          }}
+        >
+          <label htmlFor={`${ids}-rename`} className="sr-only">
+            Yeni başlık
+          </label>
+          <input id={`${ids}-rename`} autoFocus value={title} onChange={(e) => setTitle(e.currentTarget.value)} className={FIELD} />
+          <Button type="submit" size="sm" disabled={!title.trim()}>
+            Kaydet
+          </Button>
+        </form>
+      ) : (
+        <p className="text-sm font-medium break-words">{document.title}</p>
+      )}
+      <p className="text-xs text-ink-muted">
+        {TYPE_LABEL[document.type]} · {formatInteger(document.text.length)} karakter · <span className="font-mono">{document.fileName}</span>
+      </p>
+      <div className="flex gap-3 text-xs">
+        {!editing && (
+          <button
+            type="button"
+            onClick={() => {
+              setTitle(document.title);
+              setEditing(true);
+            }}
+            aria-label={`“${document.title}” belgesini yeniden adlandır`}
+            className="rounded-sm text-accent underline underline-offset-2"
+          >
+            Yeniden adlandır
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={`“${document.title}” belgesini kaldır`}
+          onClick={() => store.removeDocument(document.id)}
+          className="rounded-sm text-danger underline underline-offset-2"
+        >
+          Kaldır
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function QuestionForm({ store, state }: { store: WorkspaceStore; state: WorkspaceState }) {
+  const [draft, setDraft] = useState(state.query);
+  const ids = useId();
+  const disabled = state.documents.length === 0;
+  // Explains a press that cannot run yet instead of leaving the button dead.
+  const [problem, setProblem] = useState<string | null>(null);
+
+  return (
+    <Section title="Soru">
+      <form
+        className="space-y-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (disabled) {
+            setProblem('Önce yukarıdan bir belge ekle: metin yaz, dosya yükle ya da örnek projeyi yükle.');
+            return;
+          }
+          if (!draft.trim()) {
+            setProblem('Önce bir soru yaz.');
+            return;
+          }
+          setProblem(null);
+          store.ask(draft);
+        }}
+      >
+        <label htmlFor={`${ids}-question`} className="block text-xs text-ink-muted">
+          Belgelerine ne sormak istiyorsun?
+        </label>
+        <textarea
+          id={`${ids}-question`}
+          value={draft}
+          rows={3}
+          onChange={(e) => {
+            setDraft(e.currentTarget.value);
+            setProblem(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
+          placeholder={disabled ? 'Önce bir belge ekle' : 'Örneğin: Varroa ile nasıl mücadele edilir?'}
+          className={FIELD}
+        />
+        <div className="flex items-center gap-3">
+          <Button type="submit" variant="primary" size="sm">
+            Çalıştır
+          </Button>
+          <span className="text-xs text-ink-muted">Enter ile çalıştır, Shift+Enter ile yeni satır</span>
+        </div>
+        <p role="status" aria-live="polite" className={problem ? 'rounded-md bg-sunken px-2.5 py-1.5 text-sm' : 'sr-only'}>
+          {problem}
+        </p>
+      </form>
+      {state.history.length > 0 && (
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between">
+            <h4 className="text-xs font-semibold text-ink-muted">Son sorular</h4>
+            <button type="button" onClick={() => store.clearHistory()} className="rounded-sm text-xs text-accent underline underline-offset-2">
+              Temizle
+            </button>
+          </div>
+          <ul className="space-y-1">
+            {state.history.map((question) => (
+              <li key={question}>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-current={question === state.query ? 'true' : undefined}
+                  onClick={() => {
+                    setDraft(question);
+                    store.ask(question);
+                  }}
+                  className={
+                    'w-full rounded-md px-2 py-1.5 text-left text-sm disabled:opacity-50 ' +
+                    (question === state.query ? 'bg-accent-soft font-medium' : 'hover:bg-sunken')
+                  }
+                >
+                  {question}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Section>
+  );
+}

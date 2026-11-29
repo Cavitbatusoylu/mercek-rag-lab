@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { describeChunk, formatPercentPair } from '../../../core/pipeline/format';
 import { coverage } from '../../../core/pipeline/relevance';
 import type { QueryTrace, QuestionTrace } from '../../../core/pipeline/trace';
-import type { Chunk } from '../../../core/types';
+import type { Chunk, SourceDocument } from '../../../core/types';
 import { SOURCES } from '../../../data/sources';
 import { Button } from '../../../ui/Button';
 import { describeConfig } from '../../describe';
@@ -26,7 +26,16 @@ function overlaps(chunk: Chunk, questionTrace: QuestionTrace | null): EvidenceOv
   });
 }
 
-export function ChunkingView({ trace, questionTrace }: { trace: QueryTrace; questionTrace: QuestionTrace | null }) {
+export function ChunkingView({
+  trace,
+  questionTrace,
+  sources = SOURCES,
+}: {
+  trace: Pick<QueryTrace, 'corpus' | 'config'>;
+  questionTrace: QuestionTrace | null;
+  /** The documents the trace was run on; the bundled samples by default. */
+  sources?: readonly SourceDocument[];
+}) {
   const { chunking } = trace.corpus;
   const chunks = chunking.output.chunks;
   const [sourceFilter, setSourceFilter] = useState(ALL);
@@ -64,13 +73,13 @@ export function ChunkingView({ trace, questionTrace }: { trace: QueryTrace; ques
 
       <StatList>
         <Stat label="Toplam parça" value={formatInteger(chunks.length)} />
-        {SOURCES.map((source) => (
+        {sources.map((source) => (
           <Stat key={source.id} label={source.title} value={formatInteger(chunking.output.chunksPerSource[source.id] ?? 0)} />
         ))}
       </StatList>
       <p className="text-sm text-ink-muted">
-        Ortalama parça uzunluğu {formatInteger(Math.round(average))} karakter; en kısa {formatInteger(Math.min(...lengths))}, en
-        uzun {formatInteger(Math.max(...lengths))}.
+        Ortalama parça uzunluğu {formatInteger(Math.round(average))} karakter; en kısa {formatInteger(lengths.length ? Math.min(...lengths) : 0)}, en
+        uzun {formatInteger(lengths.length ? Math.max(...lengths) : 0)}.
       </p>
 
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
@@ -88,7 +97,7 @@ export function ChunkingView({ trace, questionTrace }: { trace: QueryTrace; ques
             className="h-9 rounded-md border border-line-strong bg-raised px-2 text-sm"
           >
             <option value={ALL}>Tüm kaynaklar</option>
-            {SOURCES.map((source) => (
+            {sources.map((source) => (
               <option key={source.id} value={source.id}>
                 {source.title}
               </option>

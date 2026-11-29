@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { useShell } from '../../app/shellContext';
 import { describeChunk } from '../../core/pipeline/format';
 import type { ComponentRef } from '../../core/pipeline/trace';
@@ -52,6 +52,13 @@ export function RelevanceBadge({ gain }: { gain: number }) {
   );
 }
 
+/**
+ * Set where the stage title is already shown around the view (the project
+ * workspace's stage list); the view's own title is then kept for screen
+ * readers only.
+ */
+export const StageTitleShown = createContext(false);
+
 /** Which component ran a stage, how it is implemented and how long it took. */
 export function StageHeader({
   title,
@@ -64,9 +71,10 @@ export function StageHeader({
   durationMs: number | null;
   children?: ReactNode;
 }) {
+  const titleShown = useContext(StageTitleShown);
   return (
     <header className="space-y-2">
-      <h2 className="text-xl font-semibold">{title}</h2>
+      <h2 className={titleShown ? 'sr-only' : 'text-xl font-semibold'}>{title}</h2>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ink-muted">
         {component ? (
           <span className="inline-flex flex-wrap items-center gap-2">

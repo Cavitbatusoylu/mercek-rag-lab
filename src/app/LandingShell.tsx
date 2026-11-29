@@ -8,7 +8,7 @@ const APP_NAME = 'Mercek RAG Lab';
 
 const HEADER_LINKS = [
   { label: 'Dersler', path: '/learn/what-is-rag' },
-  { label: 'Laboratuvar', path: '/lab/pipeline' },
+  { label: 'Laboratuvar', path: '/lab/workspace' },
   { label: 'Türkçe katmanı', path: '/lab/turkish' },
 ] as const;
 
@@ -107,7 +107,7 @@ export function LandingShell({ title, Page }: { title: string; Page: ComponentTy
           <FooterColumn
             title="Proje"
             links={[
-              { label: 'Laboratuvar', href: formatHash('/lab/pipeline') },
+              { label: 'Laboratuvar', href: formatHash('/lab/workspace') },
               { label: 'Tasarım sistemi', href: formatHash('/design-system') },
               { label: 'Kaynak kod (GitHub)', href: REPOSITORY_URL, external: true },
               { label: 'Değerlendirme sonuçları', href: `${REPOSITORY_URL}/blob/main/docs/evaluation.md`, external: true },

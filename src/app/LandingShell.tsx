@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef, type ComponentType } from 'react';
 import { formatHash } from '../lib/router/hash';
 import { BrandMark } from '../ui/BrandMark';
 import { ThemeSwitcher } from '../ui/ThemeSwitcher';
-import { APP_VERSION, REPOSITORY_URL } from './version';
+import { APP_VERSION } from './version';
 
 const APP_NAME = 'Mercek RAG Lab';
 
@@ -109,8 +109,6 @@ export function LandingShell({ title, Page }: { title: string; Page: ComponentTy
             links={[
               { label: 'Laboratuvar', href: formatHash('/lab/workspace') },
               { label: 'Tasarım sistemi', href: formatHash('/design-system') },
-              { label: 'Kaynak kod (GitHub)', href: REPOSITORY_URL, external: true },
-              { label: 'Değerlendirme sonuçları', href: `${REPOSITORY_URL}/blob/main/docs/evaluation.md`, external: true },
             ]}
           />
         </div>

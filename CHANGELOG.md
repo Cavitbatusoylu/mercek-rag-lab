@@ -20,6 +20,7 @@
 - Derslerdeki “Cevabı kontrol et”, proje alanındaki “Belge olarak ekle” ve “Çalıştır” düğmeleri artık hiçbir
   zaman pasif durmaz: eksik bir şey varsa basıldığında ne yapılması gerektiğini söyler.
 - Kaynak penceresinde işareti kaldırmak ya da başka belgeye geçmek pencereyi kapatmaz.
+- Tanıtım sayfasının alt bilgisindeki GitHub bağlantıları kaldırıldı: depo özel olduğu için ziyaretçilere 404 veriyordu.
 
 ### Tasarım
 - Renk paleti genişletildi: etkileşim vurgusunun yanına bal, süsen ve gök spektrum tonları (açık ve

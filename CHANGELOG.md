@@ -1,5 +1,17 @@
 # Sürüm notları
 
+## Yayımlanmamış
+
+### Tasarım
+- Renk paleti genişletildi: etkileşim vurgusunun yanına bal, süsen ve gök spektrum tonları (açık ve
+  koyu tema, tüm metin/zemin çiftleri WCAG AA testli).
+- Tanıtım sayfası yeniden tasarlandı: kayan renk alanları, geçişli başlık, ışık izi dolaşan canlı
+  örnek kartı, büyüyen skor çubukları, sayan rakamlar, kavram şeridi, imleci izleyen kartlar,
+  akan aşama çizgisi, koyu kapanış paneli.
+- Uygulama: üstte geçişli çizgi, sayfa geçiş animasyonu, menüde ve aşama sekmelerinde kayan seçili
+  gösterge, renkli bölüm işaretleri, başlık altında geçişli çizgi, düğmelerde gölge.
+- Motion özellikleri sonradan yüklenir (`LazyMotion`); “hareketi azalt” her yerde geçerlidir.
+
 ## v0.1.0 (2026-11-29)
 
 İlk sürüm. Tamamen tarayıcıda çalışır; hesap, sunucu, analitik ve dil modeli yoktur.

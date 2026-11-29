@@ -49,7 +49,10 @@ MRR **0,655**, nDCG@5 **0,688**; yapısal parçalama ve ek kırpmayla bunlar 0,9
 | **Yan yana deney** | **Türkçe katmanı** |
 | ![Yan yana deney, koyu tema](docs/screenshots/06-yan-yana-deney.png) | ![Türkçe katmanı](docs/screenshots/07-turkce-katmani.png) |
 
-Diğerleri (koyu tema, mobil, kavram haritası, ders): [`docs/screenshots/`](docs/screenshots/).
+| **Neler var? (koyu tema)** | **Mobil** |
+| ![Tanıtım sayfasındaki özellik kartları, koyu tema](docs/screenshots/11-tanitim-ozellikler.png) | ![Tanıtım sayfası, mobil](docs/screenshots/04-tanitim-mobil.png) |
+
+Diğerleri (koyu tema, tam sayfa, kavram haritası, ders): [`docs/screenshots/`](docs/screenshots/).
 
 ## v0.1’de olmayanlar
 
@@ -392,8 +395,13 @@ için değil, laboratuvarda neyin neyi değiştirdiğini görmek içindir.
 - Renkler `src/styles/tokens.css` içinde açık ve koyu tema için tanımlıdır. Tailwind’in varsayılan
   paleti kapatılmıştır; yalnızca anlamsal jetonlar (`bg-canvas`, `text-ink`, `border-line` …)
   kullanılabilir.
-- Tek vurgu rengi vardır. Durum renkleri (başarılı/uyarı/hata) yalnızca hata teşhisi için
-  ayrılmıştır.
+- **Etkileşim için tek vurgu rengi** (petrol, `accent`) vardır: bağlantılar, düğmeler, seçili
+  öğeler. Ayrıca bölümlere, ikonlara ve süslemelere renk veren üç **spektrum** tonu vardır: bal
+  (`honey`), süsen (`iris`) ve gök (`sky`); her birinin açık ve koyu temada metin ve zemin
+  (`-soft`) değeri tanımlıdır. Spektrum tonları bağlantı ya da kontrol için kullanılmaz.
+- İmza geçişi vurgu → süsen → bal sırasıyla akar; yalnızca büyük başlıklarda, ince çizgilerde
+  ve süslemede kullanılır, gövde metni her zaman düz renktir.
+- Durum renkleri (başarılı/uyarı/hata) yalnızca hata teşhisi için ayrılmıştır.
 - İzin verilen her renk çifti WCAG AA için **test edilir** (`src/design/tokens.test.ts`): bir renk
   değişikliği kontrastı bozarsa testler başarısız olur.
 - Uygulamadaki `#/design-system` sayfası jetonları o anki temadan canlı okuyup kontrastı hesaplar.
@@ -404,16 +412,30 @@ v0.1 için yapılan denetim (`npm run build && npm run preview` üzerinde, Chrom
 
 - **axe-core** (WCAG 2.0/2.1 A ve AA ile en iyi uygulama kuralları): on rotanın tamamı, açık ve koyu
   temada, 1440 px ve 390 px genişlikte **ihlalsiz**. Hiçbir sayfada yatay kaydırma yok.
-- **Lighthouse 12** (tanıtım sayfası): erişilebilirlik 100, en iyi uygulamalar 100, SEO 100;
-  performans masaüstünde 98, mobil simülasyonda (yavaş 4G, 4× CPU) 89–93.
+- **Lighthouse 12** (tanıtım sayfası, animasyonlu tasarımla): erişilebilirlik 100, en iyi
+  uygulamalar 100, SEO 100; performans masaüstünde 100, mobil simülasyonda (yavaş 4G, 4× CPU)
+  86–87. Düzen kayması (CLS) 0: geç yüklenen bölümlerin yer tutucuları gerçek içerik kadar yer ayırır.
 - Bu denetimde düzeltilenler: kaydırılabilir istem kutusu klavyeyle odaklanabilir oldu; logo
   bağlantısının erişilebilir adı görünen metinle başlıyor; tasarım sistemi sayfası ayrı pakete
-  alındı (ilk yükte JavaScript 145 KB’tan 95 KB’a, gzip); `robots.txt` eklendi.
+  alındı; `robots.txt` eklendi.
+- İlk yükte JavaScript 113 KB’tır (gzip). Motion’un düzen ve jest özellikleri (`domMax`) ilk
+  çizimden sonra ayrı bir paket olarak yüklenir (`LazyMotion`); sayaç animasyonu Motion yerine
+  küçük bir `requestAnimationFrame` döngüsüdür.
+
+Hareket dili:
+
+- Tanıtım sayfasında bölümler görünüme girerken bir kez belirir; sayılar sıfırdan sayar; canlı
+  örnekte skor çubukları büyür; kartlar fare imlecini izleyen bir ışık alır; arka planda yavaşça
+  kayan renk alanları ve kavram adlarının aktığı bir şerit vardır.
+- Uygulamada sayfa değişiminde içerik yumuşakça girer; menüdeki ve boru hattı aşamalarındaki seçili
+  gösterge yeni öğeye kayar.
 
 - Tam klavye erişimi, görünür odak halkası, “Ana içeriğe geç” bağlantısı, sayfa değişiminde
   odağın içeriğe taşınması, ekran okuyucu etiketleri.
-- İşletim sistemindeki “hareketi azalt” ayarı açıkken CSS animasyonları kapanır, Motion
-  bileşenleri yer değiştirme animasyonu yapmaz.
+- İşletim sistemindeki “hareketi azalt” ayarı açıkken CSS animasyonları (renk alanları, şerit,
+  geçişler) durur, Motion bileşenleri yer değiştirme animasyonu yapmaz, sayılar doğrudan son
+  değerle gösterilir. Ekran okuyucular sayacın yalnızca son değerini duyar; kayan şerit
+  süslemedir ve gizlidir (kavram haritası onun erişilebilir karşılığıdır).
 
 ## Yayın
 

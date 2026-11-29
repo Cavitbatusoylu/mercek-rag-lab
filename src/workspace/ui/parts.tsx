@@ -1,5 +1,5 @@
 import { analyze, type AnalyzerOptions } from '../../core/text/analyze';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 const STEP_TONE: Record<1 | 2 | 3, string> = {
   1: 'bg-sky-soft text-sky',
@@ -42,11 +42,12 @@ export function HighlightTerms({ text, terms, options }: { text: string; terms: 
   if (terms.size === 0) return <>{text}</>;
   const pieces: ReactNode[] = [];
   let cursor = 0;
+  let count = 0;
   for (const word of analyze(text, options)) {
     if (!terms.has(word.term)) continue;
     if (word.start > cursor) pieces.push(text.slice(cursor, word.start));
     pieces.push(
-      <mark key={word.start} className="rounded-xs bg-honey-soft px-0.5 text-ink">
+      <mark key={word.start} className="mk-mark-in rounded-xs px-0.5 text-ink" style={{ '--mk-i': Math.min(count++, 12) } as CSSProperties}>
         {text.slice(word.start, word.end)}
       </mark>,
     );

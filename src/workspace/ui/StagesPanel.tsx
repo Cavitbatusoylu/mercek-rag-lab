@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { m } from 'motion/react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { PreparedCorpus } from '../../core/pipeline/pipeline';
 import { formatScore } from '../../core/pipeline/format';
 import type { QueryTrace } from '../../core/pipeline/trace';
@@ -12,6 +13,9 @@ import { RetrievalView } from '../../lab/ui/stages/RetrievalView';
 import { ImplementationBadge } from '../../ui/ImplementationBadge';
 import type { WorkspaceDocument } from '../documents';
 import { queryTermStats } from '../run';
+import { usePrefersReducedMotion } from '../../ui/motion/MotionProvider';
+import { EASE } from '../../ui/motion/tokens';
+import { Collapse, Flash, SPRING } from './motion';
 import { ColumnHeading } from './parts';
 
 type StageId = 'loading' | 'chunking' | 'indexing' | 'query' | 'retrieval' | 'ranking' | 'generation';
@@ -21,9 +25,40 @@ interface StagesPanelProps {
   sources: readonly SourceDocument[];
   corpus: PreparedCorpus | null;
   trace: QueryTrace | null;
+  /** Changes on every run; replays the run animation. */
+  runId: number;
 }
 
-export function StagesPanel({ documents, sources, corpus, trace }: StagesPanelProps) {
+/** Time between two stages lighting up in the run animation. */
+const STEP_MS = 160;
+
+/**
+ * Which stage is lit during the run animation: stages before it are done,
+ * the lit one is “working”. The animation only shows the order of the
+ * stages; the durations on screen are the measured ones.
+ */
+function useRunSequence(runId: number, count: number): number {
+  const reduced = usePrefersReducedMotion();
+  const [lit, setLit] = useState(count);
+  useEffect(() => {
+    if (runId === 0 || reduced) {
+      setLit(count);
+      return;
+    }
+    setLit(0);
+    let step = 0;
+    const timer = window.setInterval(() => {
+      step += 1;
+      setLit(step);
+      if (step >= count) window.clearInterval(timer);
+    }, STEP_MS);
+    return () => window.clearInterval(timer);
+  }, [runId, count, reduced]);
+  return lit;
+}
+
+export function StagesPanel({ documents, sources, corpus, trace, runId }: StagesPanelProps) {
+  const lit = useRunSequence(runId, STAGE_TITLES.length);
   const [open, setOpen] = useState<ReadonlySet<StageId>>(() => new Set<StageId>(trace ? ['retrieval'] : ['loading']));
   const toggle = (id: StageId) =>
     setOpen((current) => {
@@ -39,13 +74,24 @@ export function StagesPanel({ documents, sources, corpus, trace }: StagesPanelPr
         <ColumnHeading step={2} title="Aşamalar" lead="Belgelerin boru hattının her aşamasından nasıl geçtiğini burada adım adım izlersin." />
         <ol className="space-y-2">
           {STAGE_TITLES.map(([id, title], index) => (
-            <li key={id} className="flex items-center gap-3 rounded-md border border-dashed border-line px-3 py-2.5 text-sm text-ink-muted">
-              <StageNumber n={index + 1} muted />
+            <m.li
+              key={id}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ ...SPRING, delay: index * 0.05 }}
+              className="flex items-center gap-3 rounded-md border border-dashed border-line px-3 py-2.5 text-sm text-ink-muted"
+            >
+              <StageNumber n={index + 1} status="pending" />
               {title}
-            </li>
+            </m.li>
           ))}
         </ol>
-        <p className="rounded-md bg-sunken px-3 py-2 text-sm">Başlamak için soldan bir belge ekle ya da örnek projeyi yükle.</p>
+        <p className="flex items-center gap-2 rounded-md bg-sunken px-3 py-2 text-sm">
+          <span aria-hidden="true" className="mk-nudge inline-block text-base text-accent">
+            ←
+          </span>
+          Başlamak için soldan bir metin yaz, dosya yükle ya da örnek projeyi yükle.
+        </p>
       </div>
     );
   }
@@ -162,8 +208,22 @@ export function StagesPanel({ documents, sources, corpus, trace }: StagesPanelPr
       </div>
       <StageTitleShown.Provider value={true}>
         <ol className="relative space-y-3 before:absolute before:top-4 before:bottom-4 before:left-[1.4rem] before:w-px before:bg-line">
+          <m.span
+            aria-hidden="true"
+            className="absolute top-4 bottom-4 left-[1.4rem] w-px origin-top bg-iris"
+            initial={false}
+            animate={{ scaleY: Math.min(1, lit / (stages.length - 1)) }}
+            transition={{ duration: STEP_MS / 1000, ease: 'linear' }}
+          />
           {stages.map((stage, index) => (
-            <StageItem key={stage.id} n={index + 1} stage={stage} expanded={open.has(stage.id)} onToggle={() => toggle(stage.id)} />
+            <StageItem
+              key={stage.id}
+              n={index + 1}
+              stage={stage}
+              status={index < lit ? 'done' : index === lit ? 'active' : 'pending'}
+              expanded={open.has(stage.id)}
+              onToggle={() => toggle(stage.id)}
+            />
           ))}
         </ol>
       </StageTitleShown.Provider>
@@ -189,52 +249,84 @@ interface StageSpec {
   readonly body: ReactNode;
 }
 
-function StageNumber({ n, muted = false }: { n: number; muted?: boolean }) {
+type StageStatus = 'pending' | 'active' | 'done';
+
+function StageNumber({ n, status }: { n: number; status: StageStatus }) {
   return (
-    <span
-      aria-hidden="true"
-      className={
-        'relative z-10 grid size-7 shrink-0 place-items-center rounded-full border text-xs font-semibold tabular-nums ' +
-        (muted ? 'border-line bg-surface text-ink-muted' : 'border-iris bg-iris-soft text-iris')
-      }
-    >
-      {n}
+    <span aria-hidden="true" className="relative z-10 grid size-7 shrink-0 place-items-center">
+      {status === 'active' && <span className="mk-pulse absolute inset-0 rounded-full bg-iris" />}
+      <m.span
+        className={
+          'relative grid size-7 place-items-center rounded-full border text-xs font-semibold tabular-nums transition-colors duration-200 ' +
+          (status === 'pending'
+            ? 'border-line bg-surface text-ink-muted'
+            : status === 'active'
+              ? 'border-iris bg-iris text-on-accent'
+              : 'border-iris bg-iris-soft text-iris')
+        }
+        animate={{ scale: status === 'active' ? 1.15 : 1 }}
+        transition={SPRING}
+      >
+        {n}
+      </m.span>
     </span>
   );
 }
 
-function StageItem({ n, stage, expanded, onToggle }: { n: number; stage: StageSpec; expanded: boolean; onToggle: () => void }) {
+function StageItem({
+  n,
+  stage,
+  status,
+  expanded,
+  onToggle,
+}: {
+  n: number;
+  stage: StageSpec;
+  status: StageStatus;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
   const bodyId = `workspace-stage-${stage.id}`;
+  const look =
+    status === 'active'
+      ? 'mk-border-glow border-transparent bg-raised shadow-card'
+      : expanded
+        ? 'border-line-strong bg-raised shadow-card'
+        : 'border-line bg-surface hover:bg-sunken hover:shadow-card';
   return (
-    <li className="relative">
+    <m.li
+      className="relative"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [...EASE.standard], delay: (n - 1) * 0.04 }}
+    >
       <h3>
         <button
           type="button"
           aria-expanded={expanded}
           aria-controls={bodyId}
           onClick={onToggle}
-          className={
-            'flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors ' +
-            (expanded ? 'border-line-strong bg-raised shadow-card' : 'border-line bg-surface hover:bg-sunken')
-          }
+          className={'mk-lift flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left ' + look}
         >
-          <StageNumber n={n} />
+          <StageNumber n={n} status={status} />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold">{stage.title}</span>
-            <span className="block truncate text-xs text-ink-muted">{stage.summary}</span>
+            <span className="block truncate text-xs text-ink-muted">
+              <Flash value={stage.summary} />
+            </span>
           </span>
-          {stage.durationMs !== null && <span className="shrink-0 text-xs text-ink-muted tabular-nums">{formatDuration(stage.durationMs)}</span>}
-          <span aria-hidden="true" className={'shrink-0 text-ink-muted transition-transform ' + (expanded ? 'rotate-90' : '')}>
+          {stage.durationMs !== null && (
+            <span className="shrink-0 text-xs text-ink-muted tabular-nums">{formatDuration(stage.durationMs)}</span>
+          )}
+          <span aria-hidden="true" className={'shrink-0 text-ink-muted transition-transform duration-200 ' + (expanded ? 'rotate-90' : '')}>
             ›
           </span>
         </button>
       </h3>
-      {expanded && (
-        <div id={bodyId} className="mt-2 ml-10 min-w-0 rounded-md border border-line bg-raised p-4 text-sm">
-          {stage.body}
-        </div>
-      )}
-    </li>
+      <Collapse open={expanded} id={bodyId}>
+        <div className="mt-2 ml-10 min-w-0 rounded-md border border-line bg-raised p-4 text-sm">{stage.body}</div>
+      </Collapse>
+    </m.li>
   );
 }
 

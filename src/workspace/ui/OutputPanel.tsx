@@ -1,3 +1,4 @@
+import { m } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { describeChunk, formatScore, formatScorePair } from '../../core/pipeline/format';
 import type { QueryTrace } from '../../core/pipeline/trace';
@@ -9,6 +10,9 @@ import { Button } from '../../ui/Button';
 import { ImplementationBadge } from '../../ui/ImplementationBadge';
 import type { WorkspaceDocument } from '../documents';
 import { analyzerOptions, buildExport, buildWorkspacePrompt, exportMarkdown } from '../run';
+import { configKey } from '../../lab/configCodec';
+import { EASE } from '../../ui/motion/tokens';
+import { Burst, GrowBar, SPRING } from './motion';
 import { ColumnHeading, HighlightTerms, Section } from './parts';
 
 interface OutputPanelProps {
@@ -16,9 +20,11 @@ interface OutputPanelProps {
   trace: QueryTrace | null;
   /** Lowers the “yeterli bilgi yok” threshold (the settings live in the store). */
   onSetThreshold: (minScore: number) => void;
+  /** Changes on every run; replays the result animation. */
+  runId: number;
 }
 
-export function OutputPanel({ documents, trace, onSetThreshold }: OutputPanelProps) {
+export function OutputPanel({ documents, trace, onSetThreshold, runId }: OutputPanelProps) {
   return (
     <div className="space-y-7 p-4 md:p-5">
       <ColumnHeading step={3} title="Çıktılar" lead="Sistemin sunduğu parçalar, dil modeline gidecek istem ve dışa aktarma." />
@@ -27,13 +33,13 @@ export function OutputPanel({ documents, trace, onSetThreshold }: OutputPanelPro
       ) : !trace ? (
         <p className="text-sm text-ink-muted">Belgeler hazır. Soldaki kutuya bir soru yazıp “Çalıştır”a bas.</p>
       ) : (
-        <Results documents={documents} trace={trace} onSetThreshold={onSetThreshold} />
+        <Results documents={documents} trace={trace} onSetThreshold={onSetThreshold} runId={runId} />
       )}
     </div>
   );
 }
 
-function Results({ documents, trace, onSetThreshold }: Required<OutputPanelProps> & { trace: QueryTrace }) {
+function Results({ documents, trace, onSetThreshold, runId }: Required<OutputPanelProps> & { trace: QueryTrace }) {
   const { presented, abstained, topScore } = trace.ranking.output;
   const { minScore } = trace.config;
   const terms = useMemo(() => new Set(trace.retrieval.output.queryTerms ?? []), [trace]);
@@ -41,18 +47,45 @@ function Results({ documents, trace, onSetThreshold }: Required<OutputPanelProps
   const prompt = presented.length > 0 ? buildWorkspacePrompt(trace.query, presented) : null;
   const [topText, thresholdText] = formatScorePair(topScore ?? 0, minScore);
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  // A new run or new settings (a new result) replays the entrance animations.
+  const replay = `${runId}|${trace.query}|${configKey(trace.config)}`;
+  const best = presented[0]?.score ?? 1;
 
   return (
     <>
       <Section title="Karar">
         <p className="text-sm">“{trace.query}”</p>
-        <p className={'rounded-md px-3 py-2 text-sm ' + (abstained ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success')} role="status">
-          {topScore === null
-            ? 'Hiçbir parça sorudaki terimleri içermiyor. Sistem “yeterli bilgi yok” dedi.'
-            : abstained
-              ? `En iyi skor (${topText}) eşiğin (${thresholdText}) altında. Sistem “yeterli bilgi yok” dedi.`
-              : `${formatInteger(presented.length)} parça sunuldu. En iyi skor ${topText}, eşik ${thresholdText}.`}
-        </p>
+        <div className="relative">
+          <m.p
+            key={replay}
+            role="status"
+            initial={{ opacity: 0, scale: 0.94, y: 6 }}
+            animate={abstained ? { opacity: 1, scale: 1, y: 0, x: [0, -7, 7, -4, 4, 0] } : { opacity: 1, scale: 1, y: 0 }}
+            transition={abstained ? { duration: 0.55, ease: [...EASE.standard] } : SPRING}
+            className={
+              'flex items-start gap-2.5 rounded-md px-3 py-2.5 text-sm ' +
+              (abstained ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success')
+            }
+          >
+            <m.span
+              aria-hidden="true"
+              className="grid size-5 shrink-0 place-items-center rounded-full bg-current/15 text-xs font-bold"
+              initial={{ scale: 0, rotate: -90 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ ...SPRING, delay: 0.12 }}
+            >
+              {abstained ? '!' : '✓'}
+            </m.span>
+            <span>
+              {topScore === null
+                ? 'Hiçbir parça sorudaki terimleri içermiyor. Sistem “yeterli bilgi yok” dedi.'
+                : abstained
+                  ? `En iyi skor (${topText}) eşiğin (${thresholdText}) altında. Sistem “yeterli bilgi yok” dedi.`
+                  : `${formatInteger(presented.length)} parça sunuldu. En iyi skor ${topText}, eşik ${thresholdText}.`}
+            </span>
+          </m.p>
+          {!abstained && <Burst id={runId} key={`burst|${replay}`} />}
+        </div>
         {abstained && topScore !== null && (
           <div className="space-y-2">
             <p className="text-xs text-ink-muted">
@@ -70,14 +103,21 @@ function Results({ documents, trace, onSetThreshold }: Required<OutputPanelProps
         <Section title={`Sunulan parçalar (${presented.length})`}>
           <p className="text-xs text-ink-muted">Vurgulu sözcükler, BM25’in bu parçada eşleştirdiği sorgu terimleridir.</p>
           <ol className="space-y-3">
-            {presented.map((candidate) => (
-              <li key={candidate.chunk.id} className="space-y-2 rounded-md border border-line bg-raised p-3">
+            {presented.map((candidate, index) => (
+              <m.li
+                key={`${replay}|${candidate.chunk.id}`}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...SPRING, delay: 0.15 + index * 0.07 }}
+                className="mk-lift space-y-2 rounded-md border border-line bg-raised p-3 hover:shadow-card"
+              >
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <span className="text-sm font-semibold tabular-nums">
                     {candidate.rank}. <span className="font-normal text-ink-muted">skor {formatScore(candidate.score)}</span>
                   </span>
                   <RevealChunkButton chunk={candidate.chunk} />
                 </div>
+                <GrowBar value={candidate.score / best} delay={0.25 + index * 0.07} className={index === 0 ? 'bg-accent' : 'bg-iris'} />
                 <p className="text-xs text-ink-muted">{describeChunk(candidate.chunk)}</p>
                 <p className="max-h-48 overflow-y-auto text-sm whitespace-pre-wrap">
                   <HighlightTerms text={candidate.chunk.text} terms={terms} options={options} />
@@ -88,7 +128,7 @@ function Results({ documents, trace, onSetThreshold }: Required<OutputPanelProps
                     {candidate.breakdown.map((part) => `${part.term} ${formatScore(part.contribution)}`).join(' · ')}
                   </p>
                 )}
-              </li>
+              </m.li>
             ))}
           </ol>
         </Section>

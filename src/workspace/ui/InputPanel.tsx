@@ -1,3 +1,4 @@
+import { AnimatePresence, m } from 'motion/react';
 import { useId, useRef, useState, type DragEvent } from 'react';
 import type { SourceType } from '../../core/types';
 import { SOURCES } from '../../data/sources';
@@ -14,6 +15,7 @@ import {
   type WorkspaceDocument,
 } from '../documents';
 import type { WorkspaceState, WorkspaceStore } from '../store';
+import { Flash, SPRING } from './motion';
 import { ColumnHeading, Section } from './parts';
 
 interface Notice {
@@ -24,7 +26,12 @@ interface Notice {
 const FIELD = 'w-full rounded-md border border-line-strong bg-raised px-2.5 py-2 text-sm';
 
 export function InputPanel({ store, state }: { store: WorkspaceStore; state: WorkspaceState }) {
-  const [notices, setNotices] = useState<readonly Notice[]>([]);
+  const [notices, setNoticeList] = useState<readonly Notice[]>([]);
+  const [noticeBatch, setNoticeBatch] = useState(0);
+  const setNotices = (next: readonly Notice[]) => {
+    setNoticeList(next);
+    setNoticeBatch((n) => n + 1);
+  };
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const ids = useId();
@@ -97,11 +104,26 @@ export function InputPanel({ store, state }: { store: WorkspaceStore; state: Wor
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={
-            'space-y-3 rounded-lg border-2 border-dashed p-4 text-center transition-colors ' +
-            (dragging ? 'border-accent bg-accent-soft' : 'border-line-strong bg-raised')
+            'space-y-3 rounded-lg border-2 border-dashed p-4 text-center transition-[background-color,border-color,transform] duration-200 ' +
+            (dragging ? 'scale-[1.02] border-accent bg-accent-soft' : 'border-line-strong bg-raised')
           }
         >
-          <p className="text-sm font-medium">Dosya yükle</p>
+          <m.svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="mx-auto size-7 text-accent"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            animate={dragging ? { y: [0, -5, 0] } : { y: 0 }}
+            transition={dragging ? { duration: 0.8, repeat: Infinity, ease: 'easeInOut' } : SPRING}
+          >
+            <path d="M12 16V4M7 9l5-5 5 5" />
+            <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+          </m.svg>
+          <p className="text-sm font-medium">{dragging ? 'Bırak, ekleyelim' : 'Dosya yükle'}</p>
           <p className="text-sm">Dosyaları buraya bırak ya da seç</p>
           <p className="text-xs text-ink-muted">.txt, .md, .csv · dosya başına en fazla 1 MB · en fazla {LIMITS.maxDocuments} belge</p>
           <input
@@ -128,29 +150,32 @@ export function InputPanel({ store, state }: { store: WorkspaceStore; state: Wor
           </Button>
         </div>
 
-        {notices.length > 0 && (
-          <ul aria-live="polite" className="space-y-1">
-            {notices.map((notice, index) => (
-              <li
-                key={index}
-                className={'rounded-md px-2.5 py-1.5 text-sm ' + (notice.tone === 'error' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success')}
-              >
-                {notice.text}
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul aria-live="polite" className="space-y-1">
+          {notices.map((notice, index) => (
+            <m.li
+              key={`${noticeBatch}-${index}`}
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={notice.tone === 'error' ? { opacity: 1, y: 0, scale: 1, x: [0, -5, 5, -3, 3, 0] } : { opacity: 1, y: 0, scale: 1 }}
+              transition={{ ...SPRING, delay: index * 0.04 }}
+              className={'rounded-md px-2.5 py-1.5 text-sm ' + (notice.tone === 'error' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success')}
+            >
+              {notice.text}
+            </m.li>
+          ))}
+        </ul>
       </Section>
 
-      <Section title={`Belgeler (${state.documents.length})`}>
+      <Section title="Belgeler" action={<Flash value={`${state.documents.length} belge`} className="text-xs text-ink-muted tabular-nums" />}>
         {state.documents.length === 0 ? (
           <p className="text-sm text-ink-muted">Henüz belge yok. Dosya ekle, metin yapıştır ya da örnek projeyi yükle.</p>
         ) : (
           <>
             <ul className="space-y-2">
-              {state.documents.map((document) => (
-                <DocumentRow key={document.id} document={document} store={store} />
-              ))}
+              <AnimatePresence initial={false}>
+                {state.documents.map((document, index) => (
+                  <DocumentRow key={document.id} document={document} store={store} index={index} />
+                ))}
+              </AnimatePresence>
             </ul>
             <p className="text-xs text-ink-muted">
               Toplam {formatInteger(state.documents.reduce((sum, d) => sum + d.text.length, 0))} karakter.
@@ -272,12 +297,19 @@ function PasteForm({ store, onNotice }: { store: WorkspaceStore; onNotice: (noti
   );
 }
 
-function DocumentRow({ document, store }: { document: WorkspaceDocument; store: WorkspaceStore }) {
+function DocumentRow({ document, store, index }: { document: WorkspaceDocument; store: WorkspaceStore; index: number }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(document.title);
   const ids = useId();
   return (
-    <li className="space-y-1.5 rounded-md border border-line bg-raised p-2.5">
+    <m.li
+      layout
+      initial={{ opacity: 0, x: -16, scale: 0.97 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      exit={{ opacity: 0, x: 24, height: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0, borderWidth: 0 }}
+      transition={{ ...SPRING, delay: Math.min(index, 6) * 0.05 }}
+      className="mk-lift space-y-1.5 overflow-hidden rounded-md border border-line bg-raised p-2.5 hover:shadow-card"
+    >
       {editing ? (
         <form
           className="flex gap-2"
@@ -324,7 +356,7 @@ function DocumentRow({ document, store }: { document: WorkspaceDocument; store: 
           Kaldır
         </button>
       </div>
-    </li>
+    </m.li>
   );
 }
 

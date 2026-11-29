@@ -19,6 +19,11 @@ export interface WorkspaceState {
   readonly config: PipelineConfig;
   /** False when the browser refused to store the last change. */
   readonly persisted: boolean;
+  /**
+   * Increases every time a question is run, even the same one again, so the
+   * page can replay its run animation. Not stored.
+   */
+  readonly runId: number;
 }
 
 const HISTORY_SIZE = 8;
@@ -33,7 +38,7 @@ export function createWorkspaceStore(registries: CoreRegistries) {
 
   function load(): WorkspaceState {
     const raw = readStorage(STORAGE_KEYS.workspace);
-    if (raw === null) return { documents: [], query: '', history: [], config: defaults, persisted: true };
+    if (raw === null) return { documents: [], query: '', history: [], config: defaults, persisted: true, runId: 0 };
     try {
       const json = JSON.parse(raw) as Record<string, unknown>;
       const history = Array.isArray(json.history) ? json.history.filter((q): q is string => typeof q === 'string').slice(0, HISTORY_SIZE) : [];
@@ -43,9 +48,10 @@ export function createWorkspaceStore(registries: CoreRegistries) {
         history,
         config: resolveConfig(registries, json.config),
         persisted: true,
+        runId: 0,
       };
     } catch {
-      return { documents: [], query: '', history: [], config: defaults, persisted: true };
+      return { documents: [], query: '', history: [], config: defaults, persisted: true, runId: 0 };
     }
   }
 
@@ -53,7 +59,7 @@ export function createWorkspaceStore(registries: CoreRegistries) {
   const listeners = new Set<() => void>();
   const current = () => (state ??= load());
 
-  function set(patch: Partial<Omit<WorkspaceState, 'persisted'>>) {
+  function set(patch: Partial<Omit<WorkspaceState, 'persisted' | 'runId'>>, run = false) {
     const next = { ...current(), ...patch };
     const persisted =
       next.documents.length === 0 && next.history.length === 0 && next.query === ''
@@ -62,7 +68,7 @@ export function createWorkspaceStore(registries: CoreRegistries) {
             STORAGE_KEYS.workspace,
             JSON.stringify({ documents: next.documents, query: next.query, history: next.history, config: next.config }),
           );
-    state = { ...next, persisted };
+    state = { ...next, persisted, runId: next.runId + (run ? 1 : 0) };
     for (const listener of listeners) listener();
   }
 
@@ -95,7 +101,7 @@ export function createWorkspaceStore(registries: CoreRegistries) {
         set({ query: '' });
         return;
       }
-      set({ query: trimmed, history: [trimmed, ...current().history.filter((q) => q !== trimmed)].slice(0, HISTORY_SIZE) });
+      set({ query: trimmed, history: [trimmed, ...current().history.filter((q) => q !== trimmed)].slice(0, HISTORY_SIZE) }, true);
     },
     clearHistory() {
       set({ history: [] });

@@ -16,6 +16,13 @@
 - Girdi sütununda her zaman açık bir “Metin yaz” alanı vardır: metin yazılır ya da yapıştırılır, biçimi (düz
   metin, Markdown, CSV) seçilir; başlık boş bırakılırsa ilk satırdan alınır.
 
+- Proje alanında hareket: “Çalıştır”a basınca aşamalar sırayla yanar (ilerleme çizgisi dolar, çalışan aşamanın
+  kenarında ışık dolaşır); cevap bulununca karar kartından renkli parçacıklar saçılır, “yeterli bilgi yok”ta kart
+  hafifçe sallanır; sonuç kartları sırayla gelir, skor çubukları büyür, eşleşen sözcükler sırayla boyanır. Aşama
+  kartları yükseklik animasyonuyla açılır, eklenen belgeler kayarak girer, kaldırılanlar daralarak çıkar, değişen
+  sayılar bir an parlar, dar ekranda sekme göstergesi kayar. Animasyon yalnızca aşamaların sırasını gösterir;
+  ekrandaki süreler ölçülen sürelerdir. “Hareketi azalt” açıkken hareket yoktur.
+
 ### Düzeltmeler
 - Derslerdeki “Cevabı kontrol et”, proje alanındaki “Belge olarak ekle” ve “Çalıştır” düğmeleri artık hiçbir
   zaman pasif durmaz: eksik bir şey varsa basıldığında ne yapılması gerektiğini söyler.

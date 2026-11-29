@@ -227,6 +227,42 @@
     );
   }
 
+  /* Project workspace ------------------------------------------------- */
+  /* A value that just changed lights up once. */
+  .mk-flash {
+    animation: mk-flash 1.1s var(--mk-ease-standard);
+  }
+  /* Matched query terms are marked one after another. */
+  .mk-mark-in {
+    background-image: linear-gradient(var(--mk-honey-soft), var(--mk-honey-soft));
+    background-repeat: no-repeat;
+    background-color: transparent;
+    animation: mk-mark-in 0.5s var(--mk-ease-standard) both;
+    animation-delay: calc(var(--mk-i, 0) * 60ms + 250ms);
+  }
+  /* A tab panel that becomes visible (display: none → block) slides in. */
+  .mk-panel-in {
+    animation: mk-panel-in var(--mk-duration-slow) var(--mk-ease-standard);
+  }
+  /* Points from the empty middle column to the input column. */
+  .mk-nudge {
+    animation: mk-nudge 1.6s ease-in-out infinite;
+  }
+  /* Interactive cards lift slightly under the pointer. */
+  .mk-lift {
+    transition:
+      transform var(--mk-duration-fast) var(--mk-ease-standard),
+      box-shadow var(--mk-duration-base) var(--mk-ease-standard),
+      background-color var(--mk-duration-fast) var(--mk-ease-standard),
+      border-color var(--mk-duration-fast) var(--mk-ease-standard);
+  }
+  .mk-lift:hover {
+    transform: translateY(-1px);
+  }
+  .mk-lift:active {
+    transform: translateY(0);
+  }
+
   .mk-grow {
     animation: mk-grow calc(var(--mk-duration-slow) * 2) var(--mk-ease-standard) both;
   }
@@ -344,6 +380,39 @@
   100% {
     opacity: 0;
     transform: scale(2.6);
+  }
+}
+@keyframes mk-flash {
+  0% {
+    background-color: var(--mk-honey-soft);
+    box-shadow: 0 0 0 3px var(--mk-honey-soft);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+@keyframes mk-mark-in {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+@keyframes mk-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes mk-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-6px);
   }
 }
 @keyframes mk-fade-in {

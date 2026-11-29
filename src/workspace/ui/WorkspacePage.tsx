@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
+import { m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clearSourceMark, useSourceMark } from '../../lab/sourceMark';
 import { resolveConfig } from '../../core/pipeline/config';
@@ -11,6 +12,7 @@ import { getWorkspaceCorpus, runWorkspaceQuery } from '../run';
 import { createWorkspaceStore, useWorkspace } from '../store';
 import { InputPanel } from './InputPanel';
 import { OutputPanel } from './OutputPanel';
+import { SPRING } from './motion';
 import { StagesPanel } from './StagesPanel';
 
 const store = createWorkspaceStore(REGISTRIES);
@@ -52,7 +54,7 @@ export function WorkspacePage() {
   }, [state.query, wide]);
 
   const column = (id: Tab, extra: string) =>
-    'min-h-0 overflow-y-auto ' + extra + (wide || tab === id ? '' : ' hidden');
+    'min-h-0 overflow-y-auto ' + extra + (wide ? '' : tab === id ? ' mk-panel-in' : ' hidden');
 
   return (
     <div className="flex h-full flex-col">
@@ -77,11 +79,18 @@ export function WorkspacePage() {
               aria-controls={`workspace-col-${id}`}
               onClick={() => setTab(id)}
               className={
-                'border-b-2 px-2 py-2.5 text-sm font-medium ' +
-                (tab === id ? 'border-accent text-ink' : 'border-transparent text-ink-muted hover:text-ink')
+                'relative px-2 py-2.5 text-sm font-medium transition-colors ' + (tab === id ? 'text-ink' : 'text-ink-muted hover:text-ink')
               }
             >
               {label}
+              {tab === id && (
+                <m.span
+                  layoutId="workspace-tab-indicator"
+                  aria-hidden="true"
+                  className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent"
+                  transition={SPRING}
+                />
+              )}
             </button>
           ))}
         </div>
@@ -102,7 +111,7 @@ export function WorkspacePage() {
           {...(!wide && { role: 'tabpanel', 'aria-labelledby': 'workspace-tab-stages' })}
           className={column('stages', 'flex-1 bg-canvas')}
         >
-          <StagesPanel key={state.query} documents={state.documents} sources={sources} corpus={corpus} trace={trace} />
+          <StagesPanel key={state.query} documents={state.documents} sources={sources} corpus={corpus} trace={trace} runId={state.runId} />
         </section>
         <section
           id="workspace-col-output"
@@ -114,6 +123,7 @@ export function WorkspacePage() {
             documents={state.documents}
             trace={trace}
             onSetThreshold={(minScore) => store.setConfig(resolveConfig(REGISTRIES, { ...state.config, minScore }))}
+            runId={state.runId}
           />
         </section>
       </div>

@@ -41,6 +41,16 @@ Varsayılan ayarlarla (sabit boyutlu parçalama, BM25) değerlendirme setinde Re
 MRR **0,655**, nDCG@5 **0,688**; yapısal parçalama ve ek kırpmayla bunlar 0,900 / 0,847 / 0,845’e
 çıkar. Tüm tablolar ve soru soru sonuçlar: [`docs/evaluation.md`](docs/evaluation.md).
 
+## Ekran görüntüleri
+
+| Tanıtım sayfası | Boru hattı |
+| --- | --- |
+| ![Tanıtım sayfası, açık tema](docs/screenshots/01-tanitim-acik.png) | ![Boru hattı, getirim aşaması](docs/screenshots/05-boru-hatti.png) |
+| **Yan yana deney** | **Türkçe katmanı** |
+| ![Yan yana deney, koyu tema](docs/screenshots/06-yan-yana-deney.png) | ![Türkçe katmanı](docs/screenshots/07-turkce-katmani.png) |
+
+Diğerleri (koyu tema, mobil, kavram haritası, ders): [`docs/screenshots/`](docs/screenshots/).
+
 ## v0.1’de olmayanlar
 
 - **Gerçek bir dil modeli yok.** Yanıt üretilmez; laboratuvar getirme (retrieval) aşamasını

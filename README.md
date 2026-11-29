@@ -5,16 +5,41 @@
 > entirely in the browser: no account, no backend, no analytics, no model downloads. Every
 > component is labelled either _Simulation_ or _Real algorithm_. Version 0.1 contains **no
 > language model and no production tokenizer**. This is an educational product, not a research
-> tool. Status: stage 5 of 7 (lab, Turkish layer, two lessons and a concept map work; the landing page is not built yet).
+> tool. Status: **v0.1.0**, all seven stages complete. Evaluation results: [`docs/evaluation.md`](docs/evaluation.md).
 
 RAG sistemlerini bileşenlerine ayırıp içine bakmayı sağlayan, Türkçe odaklı, tamamen tarayıcıda
 çalışan, hesap ve kurulum gerektirmeyen etkileşimli bir eğitim laboratuvarı.
 
 Bu bir araştırma aracı değil, bir **eğitim ürünüdür**.
 
-> **Durum:** Aşama 5 (Türkçe katmanı ve dersler). Laboratuvar (boru hattı, kanıt paneli, yan
-> yana deney, dışa aktarma, paylaşım bağlantısı), Türkçe katmanı, iki ders ve etkileşimli kavram
-> haritası hazır. Tanıtım (landing) sayfası henüz yok; `#/` doğrudan öğrenme alanına açılır.
+<p>
+  <a href="#hızlı-bakış">Hızlı bakış</a> ·
+  <a href="docs/evaluation.md">Değerlendirme sonuçları</a> ·
+  <a href="CHANGELOG.md">Sürüm notları</a> ·
+  <a href="#geliştirme">Geliştirme</a> ·
+  <a href="LICENSE">MIT lisansı</a>
+</p>
+
+> **Durum:** v0.1.0 yayında; yedi aşamanın tamamı bitti. Tanıtım sayfası, laboratuvar (boru
+> hattı, kanıt paneli, yan yana deney, dışa aktarma, paylaşım bağlantısı), Türkçe katmanı, iki
+> ders, kavram haritası ve koddan üretilen değerlendirme raporu hazır.
+
+## Hızlı bakış
+
+| Sayfa | Adres | Ne yapar? |
+| --- | --- | --- |
+| Tanıtım | `#/` | Ürünü tanıtır; bir değerlendirme sorusunu sayfa açılırken gerçekten çalıştırıp sonucu gösterir |
+| Genel bakış | `#/learn` | Neyin hazır olduğu, etiketlerin anlamı, verilerin nerede durduğu |
+| Dersler | `#/learn/what-is-rag`, `#/learn/tokens` | Açıklama, çalışan örnek, hesaplanmış cevaplı alıştırmalar |
+| Kavram haritası | `#/learn/concept-map` | Kavramlar ve uygulamada nerede göründükleri |
+| Boru hattı | `#/lab/pipeline` | Bir soruyu aşama aşama izleme, skorlar, metrikler, teşhis |
+| Yan yana deney | `#/lab/compare` | İki yapılandırmayı karşılaştırma, JSON / Markdown dışa aktarma |
+| Türkçe katmanı | `#/lab/turkish` | Tokenizer doğurganlığı, I/İ dönüşümü, analiz seçeneklerinin BM25’e etkisi |
+| Tasarım sistemi | `#/design-system` | Renk jetonları ve canlı kontrast hesabı |
+
+Varsayılan ayarlarla (sabit boyutlu parçalama, BM25) değerlendirme setinde Recall@5 **0,820**,
+MRR **0,655**, nDCG@5 **0,688**; yapısal parçalama ve ek kırpmayla bunlar 0,900 / 0,847 / 0,845’e
+çıkar. Tüm tablolar ve soru soru sonuçlar: [`docs/evaluation.md`](docs/evaluation.md).
 
 ## v0.1’de olmayanlar
 
@@ -62,6 +87,8 @@ npm run preview    # derlenmiş sürümü yerelde sun (http://localhost:4173)
 npm run check      # typecheck + test + build
 npm run eval:sync  # değerlendirme setindeki karakter aralıklarını alıntılardan yeniden hesapla
 npm run eval:check # aralıkların güncel olduğunu yalnızca denetle
+npm run eval:report       # docs/evaluation.md dosyasını koddan yeniden üret
+npm run eval:report:check # raporun güncel olduğunu yalnızca denetle
 ```
 
 ### Teknik temel
@@ -70,7 +97,7 @@ Vite, React, TypeScript, Tailwind CSS, Radix UI (erişilebilir bileşenler), Mot
 Vitest (test). Backend yoktur. Yönlendirme hash tabanlıdır (`#/learn`), bu yüzden GitHub Pages
 gibi statik barındırmada sunucu ayarı gerekmez.
 
-### Klasör yapısı (şimdilik)
+### Klasör yapısı
 
 ```text
 src/
@@ -91,9 +118,11 @@ src/
   design/     WCAG kontrast hesabı ve renk jetonu kataloğu
   lib/        hash yönlendirici, tema, güvenli localStorage, medya sorgusu
   pages/      sayfalar (genel bakış, tasarım sistemi, bulunamadı)
+    landing/    tanıtım sayfası ve tarayıcıda hesaplanan canlı örnek
   styles/     tasarım jetonları (tokens.css) ve Tailwind eşlemesi (index.css)
   ui/         temel bileşenler (düğme, çekmece, etiket, tema seçici, hareket)
-scripts/      değerlendirme seti ofset betiği (bağımlılıksız, Node ile çalışır)
+scripts/      değerlendirme seti ofset betiği ve değerlendirme raporu üreticisi
+docs/         evaluation.md: koddan üretilen değerlendirme sonuçları
 ```
 
 ### Çekirdek sözleşmeler
@@ -271,6 +300,19 @@ tarayıcıda hesaplanır.
   görüldüğü açılır. v0.1’de olmayan dil modeli kesik çizgiyle gösterilir. Harita verisi testlidir:
   her bağlantı var olan kavramları birleştirir, her sayfa bağlantısı açık bir sayfaya gider.
 
+## Tanıtım sayfası
+
+`#/` adresindeki tanıtım sayfası yan panelleri olmayan, tek sütunlu bir sayfadır. İçindeki her
+sayı hesaplanır, hiçbiri elle yazılmaz:
+
+- **Canlı örnek:** değerlendirme setinden büyük harfle yazılmış bir soru (`q19`) yapısal
+  parçalama ve BM25 ile sayfa açılırken çalıştırılır. Sorgu terimleri, ilk üç sonuç ve skorları,
+  birinci sonuçtaki işaretli kanıt aralığı, üç metrik, teşhis ve ölçülen süre gösterilir. Örneğin
+  seçildiği gibi çalıştığını (kanıt ilk sonuçta, teşhis “bulundu”) bir test doğrular.
+- **Veri sayıları** (kaynak, soru, kanıt aralığı, teşhis kuralı) paketlenmiş veriden sayılır.
+- **I/İ tablosu** iki küçük harf dönüşümünü o anda çalıştırır ve kod noktalarını gösterir.
+- Laboratuvar kodu sayfa çizildikten sonra ayrı paket olarak yüklenir; bu sırada iskelet gösterilir.
+
 ## Veri
 
 Tüm veri, bu proje için yazılmış özgün Türkçe metinlerdir; konu arıcılıktır.
@@ -313,6 +355,28 @@ Sorular, neyi sınamak için yazıldıklarını gösteren etiketler taşır:
 
 Son dört etiket veriden türetilebildiği için testler bunların veriyle tutarlı olduğunu denetler.
 
+### Değerlendirme sonuçları
+
+[`docs/evaluation.md`](docs/evaluation.md), altı yapılandırma için metrikleri, teşhis sayılarını,
+etiket bazında bulunan kanıtları, “yeterli bilgi yok” eşiğinin ayırabildiği aralığı ve soru soru
+sonuçları içerir. Dosya `src/lab/evaluationReport.ts` tarafından üretilir (`npm run
+eval:report`); bir test dosyanın koddan hesaplanan sonuçla birebir aynı olduğunu denetler, yani
+kod değişip rapor güncellenmezse testler başarısız olur.
+
+| Yapılandırma | Recall@k | MRR | nDCG@k | Bulunan kanıt |
+| --- | ---: | ---: | ---: | ---: |
+| Sabit boyut (varsayılan) | 0,820 | 0,655 | 0,688 | 24 / 29 |
+| Sabit boyut + ek kırpma | 0,920 | 0,747 | 0,783 | 26 / 29 |
+| Yapısal | 0,860 | 0,807 | 0,811 | 25 / 29 |
+| Yapısal + ek kırpma | 0,900 | 0,847 | 0,845 | 25 / 29 |
+| Yapısal + ek kırpma + aksan katlama | 0,920 | 0,860 | 0,861 | 26 / 29 |
+| Yapısal + JavaScript küçük harf | 0,860 | 0,807 | 0,814 | 25 / 29 |
+
+Öne çıkanlar: hiçbir yapılandırmada “yeterli bilgi yok” eşiği cevapsız soruları
+cevaplanabilirlerden tam ayıramıyor; ek kırpma “ekler” ve “farklı ifade” etiketli sorularda
+kazandırırken tablo ve çok kanıtlı sorularda kaybettiriyor. Set 30 sorudur; bu farklar genelleme
+için değil, laboratuvarda neyin neyi değiştirdiğini görmek içindir.
+
 ### Tasarım sistemi
 
 - Renkler `src/styles/tokens.css` içinde açık ve koyu tema için tanımlıdır. Tailwind’in varsayılan
@@ -324,7 +388,17 @@ Son dört etiket veriden türetilebildiği için testler bunların veriyle tutar
   değişikliği kontrastı bozarsa testler başarısız olur.
 - Uygulamadaki `#/design-system` sayfası jetonları o anki temadan canlı okuyup kontrastı hesaplar.
 
-### Erişilebilirlik ve hareket
+### Erişilebilirlik, performans ve hareket
+
+v0.1 için yapılan denetim (`npm run build && npm run preview` üzerinde, Chromium):
+
+- **axe-core** (WCAG 2.0/2.1 A ve AA ile en iyi uygulama kuralları): on rotanın tamamı, açık ve koyu
+  temada, 1440 px ve 390 px genişlikte **ihlalsiz**. Hiçbir sayfada yatay kaydırma yok.
+- **Lighthouse 12** (tanıtım sayfası): erişilebilirlik 100, en iyi uygulamalar 100, SEO 100;
+  performans masaüstünde 98, mobil simülasyonda (yavaş 4G, 4× CPU) 89–93.
+- Bu denetimde düzeltilenler: kaydırılabilir istem kutusu klavyeyle odaklanabilir oldu; logo
+  bağlantısının erişilebilir adı görünen metinle başlıyor; tasarım sistemi sayfası ayrı pakete
+  alındı (ilk yükte JavaScript 145 KB’tan 95 KB’a, gzip); `robots.txt` eklendi.
 
 - Tam klavye erişimi, görünür odak halkası, “Ana içeriğe geç” bağlantısı, sayfa değişiminde
   odağın içeriğe taşınması, ekran okuyucu etiketleri.
@@ -354,8 +428,8 @@ Bundan sonra `main` dalına yapılan her gönderim `dist/` klasörünü Pages’
 | 3     | Pipeline trace ve hata teşhisi                                            | Tamamlandı   |
 | 4     | Laboratuvar arayüzü, kanıt paneli, yan yana deney, dışa aktarma, paylaşım | Tamamlandı   |
 | 5     | Türkçe katmanı görünümleri, 2 ders modülü, kavram haritası                | Tamamlandı   |
-| 6     | Landing page, cilalama, erişilebilirlik ve Lighthouse kontrolü            | Planlandı    |
-| 7     | Dokümantasyon, değerlendirme sonuçları, v0.1 sürümü                        | Planlandı    |
+| 6     | Landing page, cilalama, erişilebilirlik ve Lighthouse kontrolü            | Tamamlandı   |
+| 7     | Dokümantasyon, değerlendirme sonuçları, v0.1 sürümü                        | Tamamlandı   |
 
 ## Yol haritası (v0.1 kapsamı dışında)
 
@@ -371,4 +445,4 @@ Aşağıdakiler v0.1’de **yoktur** ve bilerek kapsam dışında bırakılmış
 
 ## Lisans
 
-MIT. Lisans dosyası v0.1 sürümüyle eklenecek.
+[MIT](LICENSE). Sürüm notları: [CHANGELOG.md](CHANGELOG.md).

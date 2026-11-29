@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run eval:check
       - run: npm run build
 
       # Publishing is opt-in: set the repository variable PAGES_ENABLED=true

@@ -1,7 +1,7 @@
 {
   "name": "mercek-rag-lab",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Türkçe odaklı, tamamen tarayıcıda çalışan etkileşimli RAG eğitim laboratuvarı.",
   "type": "module",
   "engines": {
@@ -16,7 +16,9 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run test && npm run build",
     "eval:sync": "node scripts/sync-eval-offsets.ts",
-    "eval:check": "node scripts/sync-eval-offsets.ts --check"
+    "eval:check": "node scripts/sync-eval-offsets.ts --check",
+    "eval:report": "node scripts/eval-report.ts",
+    "eval:report:check": "node scripts/eval-report.ts --check"
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "^5.3.0",

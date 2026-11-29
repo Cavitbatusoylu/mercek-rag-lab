@@ -31,3 +31,4 @@
 ### Kalite
 - WCAG AA kontrastı testlerle denetlenen tasarım jetonları, açık ve koyu tema, hareketi azaltma desteği.
 - axe-core ile on rotada ihlal yok; Lighthouse erişilebilirlik, en iyi uygulamalar ve SEO 100.
+- Etiketle tetiklenen sürüm iş akışı: sürüm/changelog denetimi, tüm testler, paketlenmiş site.

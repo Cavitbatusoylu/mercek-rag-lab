@@ -418,6 +418,21 @@ GitHub Pages’e yayın isteğe bağlıdır ve şu an **kapalıdır**. Açmak i�
 
 Bundan sonra `main` dalına yapılan her gönderim `dist/` klasörünü Pages’e yayınlar.
 
+### Sürüm çıkarma
+
+`v*.*.*` biçiminde bir etiket gönderildiğinde `.github/workflows/release.yml` çalışır:
+
+1. Etiketin `package.json` sürümüyle aynı olduğunu ve `CHANGELOG.md`’de o sürümün bölümü
+   olduğunu denetler.
+2. Tip denetimi, testler, değerlendirme seti ve rapor denetimleri ile derlemeyi etiketli commit
+   üzerinde yeniden çalıştırır.
+3. Derlenmiş siteyi `.tar.gz` olarak paketler ve notları `CHANGELOG.md`’den alınan bir GitHub
+   sürümü (release) oluşturur.
+
+Aynı kurallar `src/app/release.test.ts` ve `src/app/version.test.ts` ile etiket gönderilmeden
+önce de denetlenir. Yeni sürüm için: `package.json` sürümünü ve `src/app/version.ts`’i artırın,
+`CHANGELOG.md`’ye en üste bölüm ekleyin, sonra `git tag -a vX.Y.Z -m "…" && git push origin vX.Y.Z`.
+
 ## Aşamalar
 
 | Aşama | Kapsam                                                                    | Durum        |

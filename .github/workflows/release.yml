@@ -1,0 +1,75 @@
+name: Release
+
+# Runs when a version tag (v0.1.0, v0.2.0 …) is pushed: the full check suite
+# runs again on the tagged commit, the tag must match package.json, and the
+# built site is attached to a GitHub release together with its notes.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify tagged commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Tag matches package.json version
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json ($expected)" >&2
+            exit 1
+          fi
+
+      - name: Changelog has an entry for this version
+        run: grep -q "^## $GITHUB_REF_NAME " CHANGELOG.md
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run eval:check
+      - run: npm run eval:report:check
+      - run: npm run build
+
+      - name: Package the built site
+        run: tar -czf "mercek-rag-lab-$GITHUB_REF_NAME.tar.gz" -C dist .
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: site
+          path: mercek-rag-lab-*.tar.gz
+
+  release:
+    name: Publish GitHub release
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: site
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          awk -v tag="$GITHUB_REF_NAME" '
+            $0 ~ "^## " tag " " { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" mercek-rag-lab-*.tar.gz --title "Mercek RAG Lab $GITHUB_REF_NAME" --notes-file notes.md --verify-tag

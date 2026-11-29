@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react';
-import { DesignSystemPage } from '../pages/DesignSystemPage';
+import { LandingPage } from '../pages/landing/LandingPage';
 import { OverviewPage } from '../pages/OverviewPage';
 import type { RouteLike } from './routeTable';
 
@@ -11,12 +11,18 @@ export interface AppRoute extends RouteLike {
   readonly Inspector?: ComponentType;
   /** Uses the wide content column (tables, side-by-side views). */
   readonly wide?: boolean;
+  /** "landing" renders the page full-width without the side panels. */
+  readonly layout?: 'shell' | 'landing';
 }
+
+/** The landing page. */
+export const LANDING_PATH = '/';
 
 export const HOME_PATH = '/learn';
 
 // The lab (pipeline, data, evaluation) is loaded on first visit, so reading
 // pages do not download it.
+const DesignSystemPage = lazy(() => import('../pages/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage })));
 const PipelinePage = lazy(() => import('../lab/ui/PipelinePage').then((m) => ({ default: m.PipelinePage })));
 const PipelineInspector = lazy(() => import('../lab/ui/PipelineInspector').then((m) => ({ default: m.PipelineInspector })));
 const ComparePage = lazy(() => import('../lab/ui/ComparePage').then((m) => ({ default: m.ComparePage })));
@@ -27,6 +33,7 @@ const ConceptMapPage = lazy(() => import('../learn/ui/ConceptMapPage').then((m) 
 const CompareInspector = lazy(() => import('../lab/ui/CompareInspector').then((m) => ({ default: m.CompareInspector })));
 
 export const ROUTES: readonly AppRoute[] = [
+  { path: LANDING_PATH, title: 'Türkçe odaklı RAG laboratuvarı', Page: LandingPage, layout: 'landing' },
   { path: HOME_PATH, title: 'Genel bakış', Page: OverviewPage },
   { path: '/learn/what-is-rag', title: 'RAG nedir?', Page: WhatIsRagLesson },
   { path: '/learn/tokens', title: 'Tokenizer ve token kavramı', Page: TokensLesson },
@@ -37,7 +44,7 @@ export const ROUTES: readonly AppRoute[] = [
   { path: '/design-system', title: 'Tasarım sistemi', Page: DesignSystemPage },
 ];
 
-/** "/" forwards to the learning area until the landing page is built. */
+/** No forwarding is needed now that "/" has its own page; kept for old links. */
 export const REDIRECTS: Readonly<Record<string, string>> = {
-  '/': HOME_PATH,
+  '/home': LANDING_PATH,
 };

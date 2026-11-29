@@ -27,7 +27,10 @@ export const NAVIGATION: readonly NavGroup[] = [
   {
     id: 'start',
     label: 'Başlangıç',
-    items: [{ id: 'overview', label: 'Genel bakış', path: '/learn', status: 'available' }],
+    items: [
+      { id: 'home', label: 'Ana sayfa', path: '/', status: 'available' },
+      { id: 'overview', label: 'Genel bakış', path: '/learn', status: 'available' },
+    ],
   },
   {
     id: 'lessons',

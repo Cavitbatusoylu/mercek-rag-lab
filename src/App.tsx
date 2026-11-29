@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AppShell } from './app/AppShell';
+import { LandingShell } from './app/LandingShell';
 import { resolveRoute } from './app/routeTable';
 import { REDIRECTS, ROUTES } from './app/routes';
 import { navigate, useHashLocation } from './lib/router/useHashLocation';
@@ -24,6 +25,9 @@ export function App() {
   }
 
   const { route } = target;
+  if (route.layout === 'landing') {
+    return <LandingShell title={route.title} Page={route.Page} />;
+  }
   return (
     <AppShell path={route.path} title={route.title} Page={route.Page} Inspector={route.Inspector} wide={route.wide} />
   );

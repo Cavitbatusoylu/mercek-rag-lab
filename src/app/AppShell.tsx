@@ -17,7 +17,7 @@ import { MenuIcon, PanelRightIcon } from '../ui/icons';
 import { ThemeSwitcher } from '../ui/ThemeSwitcher';
 import { InspectorPanel } from './InspectorPanel';
 import { NavPanel } from './NavPanel';
-import { HOME_PATH } from './routes';
+import { LANDING_PATH } from './routes';
 import { ShellContext, type Focusable, type ShellApi } from './shellContext';
 
 const APP_NAME = 'Mercek RAG Lab';
@@ -110,10 +110,11 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
         </a>
 
         <header className="flex h-(--mk-topbar-height) shrink-0 items-center gap-3 border-b border-line bg-surface px-3 md:px-4">
-          <a href={formatHash(HOME_PATH)} className="flex items-center gap-2 rounded-sm">
+          <a href={formatHash(LANDING_PATH)}className="flex items-center gap-2 rounded-sm">
             <BrandMark className="size-6" />
             <span className="text-base font-semibold">Mercek</span>
             <span className="text-base text-ink-muted">RAG Lab</span>
+            <span className="sr-only"> ana sayfası</span>
           </a>
           <div className="ml-auto flex items-center gap-2">
             {navDocked && !inspectorDocked && (

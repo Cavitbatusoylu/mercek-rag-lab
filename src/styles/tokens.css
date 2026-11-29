@@ -6,8 +6,10 @@
  * Colour pairs are checked for WCAG AA in src/design/tokens.test.ts, so a
  * change here that breaks contrast fails the test suite.
  *
- * One accent colour only ("lens-edge" petrol). Status colours are functional
- * and reserved for diagnosis states, never for decoration.
+ * One interactive accent ("lens-edge" petrol). Three spectrum hues (honey,
+ * iris, sky) give sections and illustrations their own colour; they are
+ * never used for links or controls. Status colours are functional and
+ * reserved for diagnosis states, never for decoration.
  */
 
 :root,
@@ -36,6 +38,14 @@
 
   /* Evidence range highlight (signature element) */
   --mk-mark-bg: #cbe8ec;
+
+  /* Spectrum (decorative: sections, icons, illustrations) */
+  --mk-honey: #8a5600;
+  --mk-honey-soft: #fcefd2;
+  --mk-iris: #5a45c8;
+  --mk-iris-soft: #ebe7fd;
+  --mk-sky: #1c5fa6;
+  --mk-sky-soft: #deebf9;
 
   /* Status (diagnosis only) */
   --mk-success: #1d6b3a;
@@ -69,6 +79,13 @@
   --mk-focus: #5cc6d0;
 
   --mk-mark-bg: #1a4a50;
+
+  --mk-honey: #f3bd57;
+  --mk-honey-soft: #392b10;
+  --mk-iris: #ad9fff;
+  --mk-iris-soft: #262150;
+  --mk-sky: #7fbcf7;
+  --mk-sky-soft: #14294a;
 
   --mk-success: #71cf91;
   --mk-success-soft: #133223;

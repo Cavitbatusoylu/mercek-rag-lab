@@ -2,6 +2,7 @@ import type {
   Chunker,
   DiagnosisRule,
   Evaluator,
+  Generator,
   Loader,
   Reranker,
   Retriever,
@@ -64,6 +65,7 @@ export interface CoreRegistries {
   readonly tokenizers: Registry<Tokenizer>;
   readonly retrievers: Registry<Retriever>;
   readonly rerankers: Registry<Reranker>;
+  readonly generators: Registry<Generator>;
   readonly evaluators: Registry<Evaluator>;
   readonly diagnosisRules: Registry<DiagnosisRule>;
 }
@@ -76,6 +78,7 @@ export function createCoreRegistries(): CoreRegistries {
     tokenizers: new Registry<Tokenizer>('tokenizer'),
     retrievers: new Registry<Retriever>('retriever'),
     rerankers: new Registry<Reranker>('reranker'),
+    generators: new Registry<Generator>('generator'),
     evaluators: new Registry<Evaluator>('evaluator'),
     diagnosisRules: new Registry<DiagnosisRule>('diagnosis rule'),
   };

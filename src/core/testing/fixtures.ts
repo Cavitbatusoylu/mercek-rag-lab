@@ -29,3 +29,27 @@ export function testQuestion(evidence: [number, number][], sourceId = 's'): Eval
     tags: evidence.length > 0 ? [] : ['unanswerable'],
   };
 }
+
+/** Test helper: a chunk whose text is `text`, placed at `start` in source `sourceId`. */
+export function textChunk(
+  id: string,
+  text: string,
+  options: { start?: number; sourceId?: string; sourceType?: Chunk['metadata']['sourceType']; contextPrefix?: string } = {},
+): Chunk {
+  const start = options.start ?? 0;
+  const base: Chunk = {
+    id,
+    index: 0,
+    text,
+    metadata: {
+      sourceId: options.sourceId ?? 's',
+      sourceType: options.sourceType ?? 'text',
+      sourceTitle: 'Kaynak',
+      location: { lineStart: 1, lineEnd: 1 },
+      date: '2026-01-01',
+      tags: [],
+      range: { start, end: start + text.length },
+    },
+  };
+  return options.contextPrefix ? { ...base, contextPrefix: options.contextPrefix } : base;
+}

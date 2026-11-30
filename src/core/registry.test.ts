@@ -44,6 +44,7 @@ describe('createCoreRegistries', () => {
       'chunkers',
       'diagnosisRules',
       'evaluators',
+      'generators',
       'loaders',
       'rerankers',
       'retrievers',

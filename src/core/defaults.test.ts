@@ -7,24 +7,42 @@ import { resolveParams } from './params';
 const registries = createDefaultRegistries();
 
 describe('default registries', () => {
-  it('register the v0.1 components in display order', () => {
+  it('register the built-in components in display order, defaults first', () => {
     expect(registries.loaders.list().map((c) => c.id)).toEqual(['text', 'markdown', 'csv']);
     expect(registries.chunkers.list().map((c) => c.id)).toEqual(['fixed-size', 'structural']);
     expect(registries.tokenizers.list().map((c) => c.id)).toEqual(['word', 'character', 'bpe']);
-    expect(registries.retrievers.list().map((c) => c.id)).toEqual(['bm25']);
+    expect(registries.retrievers.list().map((c) => c.id)).toEqual(['bm25', 'tfidf', 'lsa', 'hybrid']);
+    expect(registries.rerankers.list().map((c) => c.id)).toEqual(['none', 'proximity']);
+    expect(registries.generators.list().map((c) => c.id)).toEqual(['extractive']);
     expect(registries.evaluators.list().map((c) => c.id)).toEqual(['recall-at-k', 'mrr', 'ndcg-at-k']);
-    expect(registries.rerankers.size).toBe(0); // interface only in v0.1
   });
 
-  it('label tokenizers as simulations and everything else as real algorithms', () => {
-    for (const tokenizer of registries.tokenizers.list()) expect(tokenizer.implementation, tokenizer.id).toBe('simulation');
+  it('label educational stand-ins as simulations and everything else as real algorithms', () => {
+    const simulations = [
+      ...registries.tokenizers.list(),
+      registries.rerankers.require('proximity'),
+      registries.generators.require('extractive'),
+    ];
+    for (const component of simulations) expect(component.implementation, component.id).toBe('simulation');
     const others = [
       ...registries.loaders.list(),
       ...registries.chunkers.list(),
       ...registries.retrievers.list(),
+      registries.rerankers.require('none'),
       ...registries.evaluators.list(),
     ];
     for (const component of others) expect(component.implementation, component.id).toBe('real');
+  });
+
+  it('give every bounded-score retriever a threshold scale whose default lies inside it', () => {
+    for (const retriever of registries.retrievers.list()) {
+      if (!retriever.scoreScale) continue;
+      const { max, step, defaultMinScore } = retriever.scoreScale;
+      expect(step, retriever.id).toBeGreaterThan(0);
+      expect(defaultMinScore, retriever.id).toBeGreaterThan(0);
+      expect(defaultMinScore, retriever.id).toBeLessThanOrEqual(max);
+    }
+    expect(registries.retrievers.require('bm25').scoreScale).toBeUndefined();
   });
 
   it('give every component a Turkish label, a description and valid parameter defaults', () => {
@@ -33,6 +51,8 @@ describe('default registries', () => {
       ...registries.chunkers.list(),
       ...registries.tokenizers.list(),
       ...registries.retrievers.list(),
+      ...registries.rerankers.list(),
+      ...registries.generators.list(),
       ...registries.evaluators.list(),
     ];
     for (const component of all) {

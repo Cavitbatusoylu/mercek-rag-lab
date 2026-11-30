@@ -12,7 +12,9 @@
  */
 
 import type { ParamSpec, ParamValues } from './params';
+import type { AnalyzerOptions } from './text/analyze';
 import type {
+  CharRange,
   Chunk,
   Diagnosis,
   EvalQuestion,
@@ -71,6 +73,18 @@ export interface TokenizerModel {
  */
 export interface Retriever extends ComponentInfo {
   index(chunks: readonly Chunk[], params: ParamValues): RetrieverIndex;
+  /**
+   * Range of this retriever's scores, for the "yeterli bilgi yok" threshold.
+   * Omitted for open-ended scores (BM25), which use the pipeline default.
+   */
+  readonly scoreScale?: ScoreScale;
+}
+
+export interface ScoreScale {
+  /** Largest meaningful threshold (e.g. 1 for a cosine similarity). */
+  readonly max: number;
+  readonly step: number;
+  readonly defaultMinScore: number;
 }
 
 export interface RetrieverIndex {
@@ -88,12 +102,57 @@ export interface IndexStats {
   readonly vocabularySize: number;
 }
 
+export interface RerankInput {
+  readonly result: RetrievalResult;
+  /** The analysis the retriever applied, so the reranker reads terms the same way. */
+  readonly analyzer: AnalyzerOptions;
+}
+
 /**
- * Re-orders retrieved candidates. Defined for the architecture only:
- * v0.1 ships no reranker implementation.
+ * Re-scores and re-orders retrieved candidates. The output keeps the
+ * RetrievalResult contract (sorted by score, ranks 1..n) and records each
+ * candidate's original score and rank in `rerank`.
  */
 export interface Reranker extends ComponentInfo {
-  rerank(query: string, candidates: readonly ScoredChunk[], params: ParamValues): ScoredChunk[];
+  rerank(input: RerankInput, params: ParamValues): RetrievalResult;
+}
+
+export interface GeneratorInput {
+  readonly query: string;
+  /** The chunks the ranking stage presented, in rank order; empty when it abstained. */
+  readonly presented: readonly ScoredChunk[];
+  readonly analyzer: AnalyzerOptions;
+}
+
+/** One sentence of a generated answer and where it came from. */
+export interface AnswerSentence {
+  readonly text: string;
+  /** 1-based number of the presented chunk it cites. */
+  readonly citation: number;
+  readonly chunkId: string;
+  readonly sourceId: string;
+  readonly sourceTitle: string;
+  /** Span of the source text the sentence was taken from. */
+  readonly range: CharRange;
+  readonly score: number;
+  readonly matchedTerms: readonly string[];
+}
+
+export interface GeneratedAnswer {
+  /** True when the generator said "yeterli bilgi yok". */
+  readonly abstained: boolean;
+  /** Why it abstained; null when it answered. */
+  readonly reason: 'no-context' | 'no-support' | null;
+  /** The answer as shown, with citation marks such as "[1]". */
+  readonly text: string;
+  readonly sentences: readonly AnswerSentence[];
+  /** How many sentences of the presented chunks were scored. */
+  readonly consideredSentences: number;
+}
+
+/** Writes an answer from the presented chunks (the "G" of RAG). */
+export interface Generator extends ComponentInfo {
+  generate(input: GeneratorInput, params: ParamValues): GeneratedAnswer;
 }
 
 /**

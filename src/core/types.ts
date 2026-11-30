@@ -78,7 +78,7 @@ export type ChunkId = string;
 export interface SourceLocation {
   readonly lineStart: number;
   readonly lineEnd: number;
-  /** Page number for paginated sources (e.g. PDF). Not used by v0.1 sources. */
+  /** Page number for paginated sources (an imported PDF), 1-based. */
   readonly page?: number;
   /** Heading path of the Markdown section the chunk starts in. */
   readonly section?: readonly string[];
@@ -139,13 +139,41 @@ export interface TermContribution {
   readonly contribution: number;
 }
 
+/** Where a fused (hybrid) candidate stood in one of the fused lists. */
+export interface FusionPart {
+  readonly retriever: string;
+  /** 1-based rank in that list; null when the list did not contain the chunk. */
+  readonly rank: number | null;
+  readonly score: number | null;
+  /** This list's share of the fused score. */
+  readonly contribution: number;
+}
+
+/** What a reranker changed for one candidate. */
+export interface RerankDetail {
+  /** Score and rank the retriever gave before reranking. */
+  readonly retrievalScore: number;
+  readonly retrievalRank: number;
+  /** Multiplier applied to the retrieval score (1 = unchanged). */
+  readonly factor: number;
+  /** Short Turkish explanation of the factor. */
+  readonly note: string;
+}
+
 export interface ScoredChunk {
   readonly chunk: Chunk;
   readonly score: number;
   /** 1-based rank in the candidate list. */
   readonly rank: number;
-  /** Per-term breakdown that sums to `score`, when the retriever can explain itself. */
+  /**
+   * Per-term breakdown, when the retriever can explain itself. It sums to
+   * the retrieval score: `rerank.retrievalScore` after reranking, else `score`.
+   */
   readonly breakdown?: readonly TermContribution[];
+  /** Per-list contributions, for retrievers that fuse several rankings. */
+  readonly fusion?: readonly FusionPart[];
+  /** Present when a reranker re-scored the candidate. */
+  readonly rerank?: RerankDetail;
 }
 
 /**
@@ -155,9 +183,10 @@ export interface ScoredChunk {
  * (for lexical retrievers: score > 0), sorted by score, highest first, with
  * ties broken by source order. The top-k results are the first k
  * candidates. Diagnosis relies on this to tell "never retrieved" apart from
- * "retrieved but ranked below k". A retriever that scores every chunk (not
- * part of v0.1) must apply its own cut-off so the distinction stays
- * meaningful. A reranker returns its output in this same shape.
+ * "retrieved but ranked below k". A retriever that scores every chunk (a
+ * dense vector retriever) must apply its own cut-off so the distinction stays
+ * meaningful (see the LSA retriever's similarity cut-off). A reranker
+ * returns its output in this same shape.
  */
 export interface RetrievalResult {
   readonly query: string;
@@ -213,7 +242,9 @@ export const PIPELINE_STAGES = [
   'chunking',
   'tokenization',
   'retrieval',
+  'reranking',
   'ranking',
+  'generation',
   'evaluation',
 ] as const;
 

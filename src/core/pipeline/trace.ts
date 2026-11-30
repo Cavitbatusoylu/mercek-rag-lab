@@ -1,4 +1,4 @@
-import type { EvaluationInput, IndexStats } from '../components';
+import type { EvaluationInput, GeneratedAnswer, IndexStats } from '../components';
 import type { ParamValues } from '../params';
 import type {
   Chunk,
@@ -73,10 +73,41 @@ export interface QueryTrace {
   readonly corpus: CorpusTrace;
   readonly query: string;
   readonly retrieval: StageTrace<{ readonly query: string }, RetrievalResult>;
+  /** Re-scoring of the candidates; with the "none" reranker the output is the retrieval output itself. */
+  readonly reranking: StageTrace<{ readonly result: RetrievalResult }, RetrievalResult>;
   readonly ranking: StageTrace<
     { readonly candidates: readonly ScoredChunk[]; readonly k: number; readonly minScore: number },
     RankingOutput
   >;
+  readonly generation: StageTrace<{ readonly query: string; readonly presented: readonly ScoredChunk[] }, GeneratedAnswer>;
+}
+
+/**
+ * How the generated answer relates to the question's evidence:
+ *   grounded           every evidence span is quoted in the answer
+ *   partial            some, but not all, evidence spans are quoted
+ *   off-evidence       the answer quotes none of the evidence spans
+ *   wrong-abstention   answerable, but the answer was "yeterli bilgi yok"
+ *   correct-abstention unanswerable, and the answer was "yeterli bilgi yok"
+ *   false-answer       unanswerable, but an answer was given anyway
+ */
+export type AnswerVerdict = 'grounded' | 'partial' | 'off-evidence' | 'wrong-abstention' | 'correct-abstention' | 'false-answer';
+
+export const ANSWER_VERDICTS: readonly AnswerVerdict[] = [
+  'grounded',
+  'partial',
+  'off-evidence',
+  'wrong-abstention',
+  'correct-abstention',
+  'false-answer',
+];
+
+export interface AnswerCheck {
+  readonly verdict: AnswerVerdict;
+  /** Per evidence span: whether a sentence of the answer overlaps it. */
+  readonly evidenceInAnswer: readonly boolean[];
+  /** Answer sentences that overlap no evidence span. */
+  readonly sentencesOffEvidence: number;
 }
 
 export interface MetricResult {
@@ -90,7 +121,7 @@ export interface QuestionTrace extends QueryTrace {
   readonly question: EvalQuestion;
   readonly evaluation: StageTrace<
     { readonly judgements: readonly EvidenceJudgement[]; readonly relevance: EvaluationInput; readonly minCoverage: number },
-    { readonly metrics: readonly MetricResult[]; readonly diagnoses: readonly Diagnosis[] }
+    { readonly metrics: readonly MetricResult[]; readonly diagnoses: readonly Diagnosis[]; readonly answer: AnswerCheck }
   >;
 }
 
@@ -109,4 +140,6 @@ export interface EvaluationReport {
   /** One entry per metric; metrics are never combined into a single score. */
   readonly metrics: readonly MetricSummary[];
   readonly diagnosisCounts: Readonly<Record<DiagnosisCode, number>>;
+  /** Number of questions per answer verdict. */
+  readonly answerCounts: Readonly<Record<AnswerVerdict, number>>;
 }

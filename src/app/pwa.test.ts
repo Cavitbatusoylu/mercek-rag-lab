@@ -110,6 +110,21 @@ describe('index.html icon and install links', () => {
   });
 });
 
+describe('link preview (Open Graph)', () => {
+  const meta = (property: string) => indexHtml.match(new RegExp(`property="${property}" content="([^"]+)"`))?.[1];
+
+  it('points at a 1200 × 630 image that ships with the site', () => {
+    const url = meta('og:image');
+    expect(url).toMatch(/^https:\/\/mercek-rag-lab\.vercel\.app\//);
+    const path = new URL(url!).pathname;
+    const { width, height } = pngSize(bytes(publicFile(path)!));
+    expect([width, height]).toEqual([1200, 630]);
+    expect(meta('og:image:width')).toBe('1200');
+    expect(meta('og:image:height')).toBe('630');
+    expect(indexHtml).toContain('name="twitter:card" content="summary_large_image"');
+  });
+});
+
 describe('service worker', () => {
   it('is registered only in production builds that support it', () => {
     const nav = { serviceWorker: {} } as unknown as Navigator;

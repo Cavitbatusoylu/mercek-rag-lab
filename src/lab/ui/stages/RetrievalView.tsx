@@ -33,7 +33,7 @@ export function RetrievalView({ trace, questionTrace }: { trace: QueryTrace; que
 
   return (
     <div className="space-y-6">
-      <StageHeader title="Getirim" component={trace.retrieval.component} durationMs={trace.retrieval.durationMs}>
+      <StageHeader title="Getirim" stage="retrieval" component={trace.retrieval.component} durationMs={trace.retrieval.durationMs}>
         <p>
           {HOW_IT_SCORES[trace.config.retriever.id] ??
             'Getirici her parçaya sorguyla ilgisine göre bir skor verir; aday listesi skora göre sıralanır.'}

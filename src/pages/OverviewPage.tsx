@@ -3,7 +3,17 @@ import { IMPLEMENTATION_COPY, ImplementationBadge, type ImplementationKind } fro
 import { PageHeader, PageSection } from './PageParts';
 
 const KINDS: readonly ImplementationKind[] = ['real', 'simulation'];
-const LINK = 'rounded-sm font-medium text-accent underline decoration-1 underline-offset-2 hover:decoration-2';
+
+/** Suggested order for a newcomer; every entry is a working page. */
+const START_HERE: readonly { path: string; title: string; text: string }[] = [
+  { path: '/learn/what-is-rag', title: 'RAG nedir?', text: 'Açık kitap benzetmesiyle temel fikir ve üç adımı adım adım izleyebileceğin bir örnek.' },
+  { path: '/learn/tokens', title: 'Tokenizer ve token kavramı', text: 'Bir dil modeli metni nasıl parçalara böler? Kendi sözcüğünü yaz, üç yöntemi karşılaştır.' },
+  { path: '/learn/concept-map', title: 'Kavram haritası', text: 'Bütün parçaları tek resimde gör; “Akışı adım adım izle” ile veriyi baştan sona takip et.' },
+  { path: '/lab/pipeline', title: 'Boru hattı', text: 'Bir soruyu yüklemeden değerlendirmeye kadar her aşamada aç ve ayarlarla oyna.' },
+  { path: '/lab/compare', title: 'Yan yana deney', text: 'İki farklı ayarı aynı sorular üzerinde çalıştır; hangisi daha iyi, sayılarla gör.' },
+  { path: '/lab/turkish', title: 'Türkçe katmanı', text: 'Ekler, I/İ harfleri ve aksanlar aramayı nasıl etkiliyor? Ölç ve karşılaştır.' },
+  { path: '/lab/workspace', title: 'Proje alanı', text: 'Kendi belgelerini (TXT, Markdown, CSV, web sayfası, Word, PDF) ekle ve onlara soru sor.' },
+];
 
 export function OverviewPage() {
   return (
@@ -13,29 +23,37 @@ export function OverviewPage() {
         lead="Mercek, RAG (getirme destekli üretim) sistemlerini parçalarına ayırıp her aşamada ne olduğunu gösteren, Türkçe odaklı bir eğitim laboratuvarı. Her şey bu tarayıcıda çalışır."
       />
 
-      <PageSection id="overview-status" title="Şu an ne hazır?">
-        <p>
-          Laboratuvar çalışıyor. <a href={formatHash('/lab/workspace')} className={LINK}>Proje alanında</a>{' '}
-          kendi belgelerini (TXT, Markdown, CSV, web sayfası, Word, PDF) ekleyip onlara soru sorabilir, her aşamayı,
-          kaynak numaralı cevabı ve sonuçları yan yana görebilirsin. Örnek veriyle çalışan{' '}
-          <a href={formatHash('/lab/pipeline')} className={LINK}>boru hattı</a> sayfasında bir soruyu yükleme,
-          parçalama, getirim, sıralama, yanıt üretimi ve değerlendirme aşamalarından geçirip her adımın çıktısını
-          görebilirsin.{' '}
-          <a href={formatHash('/lab/compare')} className={LINK}>Yan yana deney</a> sayfası aynı soruyu
-          iki farklı ayarla çalıştırıp farkları gösterir.{' '}
-          <a href={formatHash('/lab/turkish')} className={LINK}>Türkçe katmanı</a>, eklerin ve Türkçe
-          harflerin tokenizer’ları ve aramayı nasıl etkilediğini ölçer. Yeni başlıyorsan{' '}
-          <a href={formatHash('/learn/what-is-rag')} className={LINK}>RAG nedir?</a> ve{' '}
-          <a href={formatHash('/learn/tokens')} className={LINK}>Tokenizer ve token kavramı</a>{' '}
-          derslerinden, bütünü görmek için{' '}
-          <a href={formatHash('/learn/concept-map')} className={LINK}>kavram haritasından</a> başla.
+      <PageSection id="overview-start" title="Nereden başlamalıyım?">
+        <p className="text-ink-muted">
+          RAG’e yeniysen yukarıdan aşağıya git. Biliyorsan doğrudan laboratuvara atla.
         </p>
+        <ol className="grid gap-3 sm:grid-cols-2">
+          {START_HERE.map((item, index) => (
+            <li key={item.path}>
+              <a
+                href={formatHash(item.path)}
+                className="group flex h-full gap-3 rounded-lg border border-line bg-raised p-4 transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-accent"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-bold text-accent"
+                >
+                  {index + 1}
+                </span>
+                <span className="space-y-1">
+                  <span className="block font-semibold group-hover:text-accent">{item.title}</span>
+                  <span className="block text-sm text-ink-muted">{item.text}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
       </PageSection>
 
       <PageSection id="overview-labels" title="Etiketler ne anlama geliyor?">
         <p>
-          Laboratuvardaki her bileşenin üzerinde, nasıl uygulandığını söyleyen iki etiketten biri
-          bulunur:
+          Laboratuvarda her bileşenin yanında, onun gerçekten ne olduğunu söyleyen iki etiketten biri bulunur. Böylece
+          neyin gerçek bir algoritma, neyin öğretmek için sadeleştirilmiş bir sürüm olduğunu her zaman bilirsin:
         </p>
         <dl className="space-y-4">
           {KINDS.map((kind) => (
@@ -70,8 +88,8 @@ export function OverviewPage() {
       <PageSection id="overview-data" title="Verilerin nerede?">
         <p>
           Hesap, sunucu, analitik ya da izleyici yok; sayfa çalışırken dış bir servise istek
-          göndermez. Tema tercihin, ders ilerlemen ve proje alanındaki belgelerin yalnızca bu tarayıcının
-          localStorage alanında tutulur. Tarayıcı verilerini sildiğinde bunlar da silinir.
+          göndermez. Tema tercihin, ders ilerlemen, “Basitçe anlat” kartlarının açık ya da kapalı oluşu ve proje
+          alanındaki belgelerin yalnızca bu tarayıcının localStorage alanında tutulur. Tarayıcı verilerini sildiğinde bunlar da silinir.
           Laboratuvar ayarların hiç saklanmaz; yalnızca adres çubuğundaki bağlantıda durur, bu
           yüzden bağlantıyı paylaşırsan aynı deney açılır.
         </p>

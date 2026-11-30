@@ -1,7 +1,8 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { formatHash } from '../../lib/router/hash';
 import { PageHeader } from '../../pages/PageParts';
-import { CONCEPT_EDGES, CONCEPTS, GROUP_LABEL, neighbours, type ConceptNode } from '../conceptMap';
+import { Button } from '../../ui/Button';
+import { CONCEPT_EDGES, CONCEPTS, GROUP_LABEL, neighbours, TOUR, type ConceptNode } from '../conceptMap';
 import { LINK } from './LessonParts';
 
 const NODE_W = 160;
@@ -63,8 +64,9 @@ function Details({ node, onSelect }: { node: ConceptNode | null; onSelect: (id: 
   if (!node) {
     return (
       <p className="text-ink-muted">
-        Haritadan bir kavram seç (tıklayarak ya da Sekme tuşuyla gelip Enter’a basarak). Tanımı, bağlantıları ve
-        uygulamada nerede göründüğü burada açılır; haritada da bağlantılarının adları görünür.
+        Nereden başlayacağını bilmiyorsan “Akışı adım adım izle” düğmesine bas: bir belgenin cevaba dönüşene kadar
+        geçtiği yolu kavram kavram gezersin. Ya da haritadan istediğin kavrama tıkla; tanımı ve bağlantıları burada
+        açılır.
       </p>
     );
   }
@@ -124,6 +126,7 @@ function Details({ node, onSelect }: { node: ConceptNode | null; onSelect: (id: 
 export function ConceptMapPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  const tourIndex = selected === null ? -1 : TOUR.indexOf(selected);
   const related = new Set(selected ? [selected, ...neighbours(selected)] : []);
   const node = selected ? (byId.get(selected) ?? null) : null;
 
@@ -150,6 +153,31 @@ export function ConceptMapPage() {
       />
 
       <div className="space-y-6">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Akış turu">
+          {tourIndex === -1 ? (
+            <Button size="sm" variant="primary" onClick={() => setSelected(TOUR[0]!)}>
+              Akışı adım adım izle →
+            </Button>
+          ) : (
+            <>
+              <Button size="sm" variant="secondary" disabled={tourIndex === 0} onClick={() => setSelected(TOUR[tourIndex - 1]!)}>
+                ← Önceki
+              </Button>
+              {tourIndex < TOUR.length - 1 ? (
+                <Button size="sm" variant="primary" onClick={() => setSelected(TOUR[tourIndex + 1]!)}>
+                  Sonraki: {byId.get(TOUR[tourIndex + 1]!)!.label} →
+                </Button>
+              ) : (
+                <Button size="sm" variant="primary" onClick={() => setSelected(TOUR[0]!)}>
+                  Baştan başla
+                </Button>
+              )}
+              <span className="text-sm text-ink-muted tabular-nums">
+                {tourIndex + 1} / {TOUR.length}
+              </span>
+            </>
+          )}
+        </div>
         <div
           role="region"
           aria-label="Kavram haritası çizimi; yatay kaydırılabilir"
@@ -267,10 +295,10 @@ export function ConceptMapPage() {
           Nasıl okunur?
         </h2>
         <p>
-          Oklar verinin yönünü gösterir: bir kavramın çıktısı diğerinin girdisidir. Üst sıra kaynaklar için bir kez yapılan
-          dizinlemedir; orta sıra her soruda çalışır; alt sırada değerlendirme, tokenizer ve yanıt üretici yer alır. Her
-          kavram uygulamada çalışır; ayrıntıdaki “Uygulamada” bağlantıları onu gösteren sayfayı açar. Bir kavrama yeniden basmak seçimi
-          kaldırır.
+          Oklar verinin yönünü gösterir: bir kavramın çıktısı diğerinin girdisidir. Üst sıra, belgeler için bir kez yapılan
+          hazırlıktır (dizinleme). Orta sıra her soru geldiğinde sağdan sola çalışır. Alt sırada cevabı yazan üretici ve
+          sonuçları puanlayan değerlendirme yer alır. Ayrıntıdaki “Uygulamada” bağlantıları, kavramı canlı gösteren sayfayı
+          açar. Seçili kavrama yeniden basarsan seçim kalkar.
         </p>
       </section>
     </article>

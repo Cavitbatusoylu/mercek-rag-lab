@@ -9,7 +9,7 @@ export function LoadingView({ trace }: { trace: Pick<QueryTrace, 'corpus'> }) {
   const { loading } = trace.corpus;
   return (
     <div className="space-y-6">
-      <StageHeader title="Yükleme" component={null} durationMs={loading.durationMs}>
+      <StageHeader title="Yükleme" stage="loading" component={null} durationMs={loading.durationMs}>
         <p>
           Her kaynak, biçimine uygun yükleyiciyle okunur ve yapısı çıkarılır: satırlar, Markdown başlıkları, CSV satırları.
           Metin önce standart biçime getirilir (BOM kaldırılır, satır sonları LF, Unicode NFC). Kanıt aralıkları ve parça

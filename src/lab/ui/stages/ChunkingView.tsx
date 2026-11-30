@@ -55,7 +55,7 @@ export function ChunkingView({
 
   return (
     <div className="space-y-6">
-      <StageHeader title="Parçalama" component={chunking.component} durationMs={chunking.durationMs}>
+      <StageHeader title="Parçalama" stage="chunking" component={chunking.component} durationMs={chunking.durationMs}>
         <p>
           Getirimin birimi parçadır: sistem bütün bir belgeyi değil, bu parçaları bulur ve sunar. Bir kanıt iki parçaya
           bölünürse hiçbir parça onu yeterince kapsamaz ve kanıt “kesilmiş” olur.

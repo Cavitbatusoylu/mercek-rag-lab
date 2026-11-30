@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { NAVIGATION } from '../app/navigation';
-import { CONCEPT_EDGES, CONCEPTS, neighbours } from './conceptMap';
+import { CONCEPT_EDGES, CONCEPTS, neighbours, TOUR } from './conceptMap';
 
 describe('concept map data', () => {
   const ids = new Set(CONCEPTS.map((node) => node.id));
+
+  it('tours every concept exactly once', () => {
+    expect([...TOUR].sort()).toEqual([...ids].sort());
+  });
 
   it('has unique nodes inside the viewBox', () => {
     expect(ids.size).toBe(CONCEPTS.length);

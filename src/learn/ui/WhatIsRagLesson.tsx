@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { resolveConfig } from '../../core/pipeline/config';
 import { buildPrompt } from '../../core/generators/prompt';
 import { describeChunk, formatScore, formatScorePair } from '../../core/pipeline/format';
@@ -17,8 +17,31 @@ const EXERCISES = ['abstain', 'retrieval-first'] as const;
 const EXAMPLE_QUESTIONS = ['q11', 'q05', 'q29'] as const;
 const EXAMPLE_CONFIG = resolveConfig(REGISTRIES, { chunker: { id: 'structural' }, k: 3 });
 
+const STEP_COUNT = 3;
+const STEP_NAMES = ['Getirim', 'Zenginleştirme', 'Üretme'] as const;
+
+/** One numbered step of the example; later steps stay hidden until the reader opens them. */
+function Step({ n, title, kind, children }: { n: number; title: string; kind: 'real' | 'simulation'; children: ReactNode }) {
+  return (
+    <li className="mk-panel-in relative space-y-2 border-l-2 border-accent pl-6">
+      <span
+        aria-hidden="true"
+        className="absolute top-0 -left-[0.8rem] grid size-6 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent"
+      >
+        {n}
+      </span>
+      <h3 className="flex flex-wrap items-center gap-2 font-semibold">
+        {title}
+        <ImplementationBadge kind={kind} />
+      </h3>
+      {children}
+    </li>
+  );
+}
+
 function RagExample() {
   const [questionId, setQuestionId] = useState<string>(EXAMPLE_QUESTIONS[0]);
+  const [shown, setShown] = useState(1);
   const question = getQuestion(questionId)!;
   const trace = getQueryTrace(EXAMPLE_CONFIG, question.question);
   const { presented, abstained, topScore } = trace.ranking.output;
@@ -32,21 +55,26 @@ function RagExample() {
     <div className="space-y-5">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Örnek soru">
         {EXAMPLE_QUESTIONS.map((id) => (
-          <Button key={id} size="sm" variant={id === questionId ? 'primary' : 'secondary'} aria-pressed={id === questionId} onClick={() => setQuestionId(id)}>
+          <Button
+            key={id}
+            size="sm"
+            variant={id === questionId ? 'primary' : 'secondary'}
+            aria-pressed={id === questionId}
+            onClick={() => {
+              setQuestionId(id);
+              setShown(1);
+            }}
+          >
             {getQuestion(id)!.question}
           </Button>
         ))}
       </div>
 
-      <ol key={questionId} className="mk-panel-in space-y-5">
-        <li className="space-y-2">
-          <h3 className="flex flex-wrap items-center gap-2 font-semibold">
-            1. Getirim
-            <ImplementationBadge kind="real" />
-          </h3>
+      <ol key={questionId} className="ml-3 space-y-7">
+        <Step n={1} title="Getirim: ilgili parçaları bul" kind="real">
           <p className="text-sm text-ink-muted">
-            BM25, soru terimlerini içeren parçaları bulur; nadir terimlere daha çok ağırlık verir. Yapısal parçalama, en
-            fazla {EXAMPLE_CONFIG.k} sonuç.
+            Sorudaki sözcükler kaynaklarda aranır (BM25). “Varroa” gibi nadir bir sözcük, “ve” gibi her yerde geçen bir
+            sözcükten çok daha fazla puan kazandırır. En iyi {EXAMPLE_CONFIG.k} parça seçilir.
           </p>
           {abstained ? (
             <p className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">
@@ -70,16 +98,14 @@ function RagExample() {
               ))}
             </ol>
           )}
-        </li>
+        </Step>
 
-        <li className="space-y-2">
-          <h3 className="flex flex-wrap items-center gap-2 font-semibold">
-            2. Zenginleştirme
-            <ImplementationBadge kind="simulation" />
-          </h3>
+        {shown >= 2 && (
+          <Step n={2} title="Zenginleştirme: soruya bağlam ekle" kind="simulation">
           <p className="text-sm text-ink-muted">
-            Bulunan parçalar soruyla birlikte bir istem (prompt) hâline getirilir. Aşağıdaki istem gerçekten bu parçalardan
-            kuruldu; bir dil modeli kullanılsaydı ona bu metin verilirdi. Mercek istemi hiçbir yere göndermez.
+            Bulunan parçalar soruyla birlikte tek bir metne, isteme (prompt) yerleştirilir. Bu, modele “cevabı şu notlara
+            bakarak yaz” demektir. Aşağıdaki istem gerçekten bu parçalardan kuruldu; Mercek onu hiçbir yere göndermez,
+            yalnızca gösterir.
           </p>
           {abstained ? (
             <p className="text-sm">Sunulan parça olmadığı için istem kurulmadı. Bir dil modeli bu durumda bağlamsız kalırdı.</p>
@@ -88,17 +114,15 @@ function RagExample() {
               {buildPrompt(question.question, presented)}
             </pre>
           )}
-        </li>
+          </Step>
+        )}
 
-        <li className="space-y-2">
-          <h3 className="flex flex-wrap items-center gap-2 font-semibold">
-            3. Üretme
-            <ImplementationBadge kind="simulation" />
-          </h3>
+        {shown >= 3 && (
+          <Step n={3} title="Üretme: cevabı yaz, kaynağını göster" kind="simulation">
           <p className="text-sm text-ink-muted">
-            Mercek’in yanıt üreticisi cevabı yalnızca sunulan parçalardaki cümlelerden kurar ve her cümleye kaynak numarası
-            ekler. Bir dil modeli gibi yeni cümle yazmaz; bu yüzden kaynakta olmayan bir şey söyleyemez. Hiçbir cümle soruyu
-            yeterince desteklemiyorsa “yeterli bilgi yok” der.
+            Mercek’in yanıt üreticisi cevabı yalnızca parçalardaki cümlelerden seçerek kurar ve her cümleye [1], [2] gibi
+            kaynak numarası ekler. Yeni cümle yazmadığı için kaynakta olmayan bir şey söyleyemez; uygun cümle bulamazsa
+            “yeterli bilgi yok” der.
           </p>
           <p
             className={
@@ -118,16 +142,42 @@ function RagExample() {
             Karşılaştırma için değerlendirme setindeki elle yazılmış referans cevap:{' '}
             <span className="text-ink">{question.answer ?? 'cevap kaynaklarda yok.'}</span>
           </p>
-        </li>
+          </Step>
+        )}
       </ol>
+      <div className="flex flex-wrap items-center gap-3">
+        {shown < STEP_COUNT ? (
+          <>
+            <Button size="sm" variant="primary" onClick={() => setShown((n) => n + 1)}>
+              Sonraki adım: {STEP_NAMES[shown]} →
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setShown(STEP_COUNT)}>
+              Hepsini göster
+            </Button>
+          </>
+        ) : (
+          <Button size="sm" variant="secondary" onClick={() => setShown(1)}>
+            Baştan izle
+          </Button>
+        )}
+        <span className="text-sm text-ink-muted tabular-nums" role="status">
+          Adım {shown} / {STEP_COUNT}
+        </span>
+      </div>
       <p className="text-sm">
         <a href={pipelineLink} className={LINK}>
-          Bu soruyu boru hattında aşama aşama incele
+          Bu soruyu boru hattında aşama aşama incele →
         </a>
       </p>
     </div>
   );
 }
+
+const RAG_STEPS = [
+  ['Getirim', 'Soruyla ilgili parçalar kaynaklardan bulunur.'],
+  ['Zenginleştirme', 'Parçalar soruyla birlikte modele verilecek metne eklenir.'],
+  ['Üretme', 'Cevap bu parçalara dayanarak yazılır ve kaynağı gösterilir.'],
+] as const;
 
 export function WhatIsRagLesson() {
   return (
@@ -137,37 +187,54 @@ export function WhatIsRagLesson() {
         lead="Getirme destekli üretim (Retrieval-Augmented Generation): bir dil modeline cevap yazdırmadan önce, ilgili bilgiyi senin kaynaklarından bulup ona vermek."
       />
 
-      <LessonSection id="rag-explain" title="Açıklama">
+      <LessonSection id="rag-explain" title="Önce bir benzetme">
         <p>
-          Bir dil modeli eğitildiği metinlerden öğrendiklerini bilir; senin kooperatifinin el kitabını, dün girilen denetim
-          kayıtlarını bilmez. Bilmediği bir şey sorulduğunda da çoğu zaman susmaz, akla yatkın ama yanlış bir cevap
-          yazabilir.
+          Bir dil modeli, çok kitap okumuş ama sınava kitapsız giren bir öğrenci gibidir. Eğitildiği metinlerden
+          öğrendiklerini bilir; senin kooperatifinin el kitabını ya da dün girilen kovan denetim kayıtlarını bilmez.
+          Bilmediği bir şey sorulunca da çoğu zaman susmaz, kulağa doğru gelen ama yanlış bir cevap uydurabilir.
         </p>
-        <p>RAG bunu üç adımla çözmeye çalışır:</p>
-        <ol className="list-decimal space-y-2 pl-6">
-          <li>
-            <strong className="font-semibold">Getirim:</strong> Soruyla ilgili parçalar kaynaklardan bulunur.
-          </li>
-          <li>
-            <strong className="font-semibold">Zenginleştirme:</strong> Bu parçalar soruyla birlikte modele verilecek isteme
-            eklenir.
-          </li>
-          <li>
-            <strong className="font-semibold">Üretme:</strong> Model cevabı bu parçalara dayanarak yazar ve hangi parçayı
-            kullandığını gösterebilir.
-          </li>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5 rounded-lg border border-line bg-raised p-4">
+            <p className="font-semibold">Kapalı kitap sınavı</p>
+            <p className="text-sm text-ink-muted">
+              Yalnızca dil modeli. Cevap modelin belleğinden gelir; nereden öğrendiğini gösteremez, güncel ya da sana özel
+              bilgiyi bilmez.
+            </p>
+          </div>
+          <div className="space-y-1.5 rounded-lg border border-accent bg-accent-soft p-4">
+            <p className="font-semibold">Açık kitap sınavı = RAG</p>
+            <p className="text-sm">
+              Cevaplamadan önce senin belgelerinden ilgili sayfalar bulunup modelin önüne konur. Cevap bu sayfalara dayanır
+              ve hangi sayfadan geldiği gösterilebilir.
+            </p>
+          </div>
+        </div>
+        <p>RAG (Retrieval-Augmented Generation, “getirme destekli üretim”) bu açık kitap düzenini üç adımla kurar:</p>
+        <ol className="grid gap-3 sm:grid-cols-3">
+          {RAG_STEPS.map(([title, text], index) => (
+            <li key={title} className="space-y-1 rounded-lg border border-line bg-surface p-4">
+              <p className="flex items-center gap-2 font-semibold">
+                <span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">
+                  {index + 1}
+                </span>
+                {title}
+              </p>
+              <p className="text-sm text-ink-muted">{text}</p>
+            </li>
+          ))}
         </ol>
         <p>
-          Getirim, sonraki adımların sınırını belirler: doğru parça bulunmazsa en iyi model bile onu kullanamaz. Mercek bu
-          yüzden yükleme, parçalama, arama, sıralama, cevap üretme ve değerlendirmenin her adımını ayrı ayrı gösterir.
-          Cevabı bir dil modeli yerine, sunulan cümleleri kaynak numarasıyla alıntılayan açıklanabilir bir üretici yazar.
+          En kritik adım ilkidir: doğru sayfa bulunmazsa en iyi model bile onu kullanamaz. Bu yüzden Mercek her adımı ayrı
+          ayrı gösterir. Cevabı bir dil modeli yerine, bulunan cümleleri kaynak numarasıyla alıntılayan açıklanabilir bir
+          üretici yazar; böylece cevabın her cümlesinin nereden geldiğini görebilirsin.
         </p>
       </LessonSection>
 
-      <LessonSection id="rag-example" title="Etkileşimli örnek">
+      <LessonSection id="rag-example" title="Kendin dene">
         <p className="text-ink-muted">
-          Bir soru seç. Üç adım da örnek kaynaklar üzerinde, şu anda bu tarayıcıda çalışır: getirim parçaları bulur, istem
-          bu parçalardan kurulur, cevap bu parçaların cümlelerinden yazılır.
+          Örnek kaynaklar arıcılık üzerine: bal arısı kolonisini anlatan bir metin, bir kooperatifin üye el kitabı ve kovan
+          denetim kayıtları. Bir soru seç ve adımları sırayla aç; her şey şu anda bu tarayıcıda gerçekten çalışıyor. Üçüncü
+          soru bilerek seçildi: cevabı kaynaklarda yok. Sistemin ne yaptığına bak.
         </p>
         <RagExample />
       </LessonSection>
@@ -177,7 +244,7 @@ export function WhatIsRagLesson() {
           points={[
             'RAG = getirim + zenginleştirme + üretme. Model cevabı kendi belleğinden değil, getirilen parçalardan yazmaya yönlendirilir.',
             'Getirim yanlış parçayı bulursa model yanlış bağlamla çalışır. Cevap kaynaklarda yoksa “yeterli bilgi yok” demek doğru davranıştır; cevap kaynaklarda varken susmak ise bir hatadır.',
-            'Cevabı kaynaklarda olmayan bir soru da kaynaklarla sözcük paylaşabilir; basit bir skor eşiği bunu her zaman yakalayamaz.',
+            'Dikkat: cevabı kaynaklarda olmayan bir soru da kaynaklarla aynı sözcükleri paylaşabilir (“varroa”, “kovan” …). Basit bir puan eşiği bunu her zaman yakalayamaz.',
             <>
               Getirimin kalitesi ölçülebilir: doğru parça ilk sonuçlarda mı? Bunu{' '}
               <LessonLink path="/lab/pipeline">boru hattında</LessonLink> ve{' '}
@@ -187,7 +254,7 @@ export function WhatIsRagLesson() {
         />
       </LessonSection>
 
-      <LessonSection id="rag-exercise" title="Alıştırma">
+      <LessonSection id="rag-exercise" title="Kendini sına">
         <Exercise
           lessonId={LESSON_ID}
           id={EXERCISES[0]}

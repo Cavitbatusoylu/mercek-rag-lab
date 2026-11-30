@@ -206,6 +206,27 @@ export const CONCEPT_EDGES: readonly ConceptEdge[] = [
   { from: 'ranking', to: 'diagnosis', label: 'sıra ve karar' },
 ];
 
+/**
+ * Order of the guided tour: the data's path from a source document to an
+ * evaluated answer, followed by the side concepts.
+ */
+export const TOUR: readonly string[] = [
+  'source',
+  'loader',
+  'chunk',
+  'analysis',
+  'index',
+  'question',
+  'retrieval',
+  'ranking',
+  'threshold',
+  'generator',
+  'tokenizer',
+  'evidence',
+  'metrics',
+  'diagnosis',
+];
+
 export function neighbours(id: string): string[] {
   return CONCEPT_EDGES.flatMap((edge) => (edge.from === id ? [edge.to] : edge.to === id ? [edge.from] : []));
 }

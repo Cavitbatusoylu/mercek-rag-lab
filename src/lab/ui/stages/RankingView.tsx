@@ -29,7 +29,7 @@ export function RankingView({ trace, questionTrace }: { trace: QueryTrace; quest
 
   return (
     <div className="space-y-6">
-      <StageHeader title="Sıralama" component={null} durationMs={trace.ranking.durationMs}>
+      <StageHeader title="Sıralama" stage="ranking" component={null} durationMs={trace.ranking.durationMs}>
         <p>
           Adaylar skora göre sıralanır; eşit skorlu adaylar kaynaktaki sıralarıyla dizilir. Sistem ya ilk k adayı sunar ya
           da en iyi skor eşiğin altındaysa hiçbir şey sunmaz. Bu eşik basit bir kuraldır: cevabı kaynaklarda olmayan bir

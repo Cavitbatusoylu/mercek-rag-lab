@@ -13,6 +13,8 @@ export const STORAGE_KEYS = {
   progress: 'mercek:v1:progress',
   /** Project workspace: the visitor's own documents, questions and settings. */
   workspace: 'mercek:v1:workspace',
+  /** Whether the lab's plain-language stage guides are unfolded. */
+  guides: 'mercek:v1:guides',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

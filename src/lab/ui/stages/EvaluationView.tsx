@@ -19,7 +19,7 @@ export function EvaluationView({ trace, questionTrace, onPickQuestion }: Evaluat
   if (!questionTrace) {
     return (
       <div className="space-y-6">
-        <StageHeader title="Değerlendirme" component={null} durationMs={null} />
+        <StageHeader title="Değerlendirme" stage="evaluation" component={null} durationMs={null} />
         <div className="space-y-3 rounded-md bg-sunken px-4 py-3 text-sm">
           <p>
             “{trace.query}” için doğru kanıt bilinmiyor, bu yüzden metrik ve teşhis hesaplanamaz. Uydurma bir puan
@@ -41,7 +41,7 @@ export function EvaluationView({ trace, questionTrace, onPickQuestion }: Evaluat
 
   return (
     <div className="space-y-8">
-      <StageHeader title="Değerlendirme" component={null} durationMs={questionTrace.evaluation.durationMs}>
+      <StageHeader title="Değerlendirme" stage="evaluation" component={null} durationMs={questionTrace.evaluation.durationMs}>
         <p>
           Bir parça, bir kanıt aralığının en az {formatPercentPair(config.minCoverage, config.minCoverage)[0]} kadarını
           içeriyorsa o kanıt için ilgilidir. Metrikler ayrı ayrı gösterilir ve tek bir puanda birleştirilmez. Teşhis kural

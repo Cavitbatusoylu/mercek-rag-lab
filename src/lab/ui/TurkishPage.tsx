@@ -119,7 +119,7 @@ function TokenizerLab() {
         ))}
       </ul>
 
-      <TableScroll label="Örnek kaynakların tamamında doğurganlık">
+      <TableScroll label="Örnek kaynakların tamamında token/sözcük oranı">
         <table className="w-full text-sm">
           <caption className="px-3 pt-3 pb-1 text-left text-sm text-ink-muted">
             Örnek kaynakların tamamında ({SOURCES.length} belge) sözcük başına düşen token sayısı
@@ -383,10 +383,11 @@ export function TurkishPage() {
         title="Türkçe katmanı"
         lead="Türkçe sözcükler ek alarak uzar ve iki farklı “i” harfi vardır. Bu sayfa, bunun tokenizer’ları ve sözcük tabanlı aramayı nasıl etkilediğini örnek kaynaklar üzerinde gösterir. Bütün sayılar bu tarayıcıda hesaplanır."
       />
-      <PageSection id="turkish-tokens" title="Tokenizer doğurganlığı">
+      <PageSection id="turkish-tokens" title="Bir sözcük kaç token’a bölünüyor?">
         <SectionNote>
-          Doğurganlık, bir sözcüğün ortalama kaç token’a bölündüğüdür. Bir dil modeli metni token olarak görür; aynı metin
-          daha çok token’a bölünürse model daha fazla birim işler. Buradaki üç tokenizer eğitim amaçlı simülasyondur ve
+          Token/sözcük oranı (İngilizce “fertility”), bir sözcüğün ortalama kaç token’a bölündüğüdür. Bir dil modeli metni
+          token olarak görür; aynı metin daha çok token’a bölünürse model daha fazla birim işler, yani metin ona daha
+          “uzun” görünür. Aşağıya ekli bir sözcük yaz ve üç tokenizer’ın onu nasıl böldüğünü karşılaştır. Buradaki üç tokenizer eğitim amaçlı simülasyondur ve
           getirimde kullanılmaz: getirim, aşağıda anlatılan sözcük analizini kullanır.
         </SectionNote>
         <TokenizerLab />

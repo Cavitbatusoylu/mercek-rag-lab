@@ -2,11 +2,12 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { useShell } from '../../app/shellContext';
 import { describeChunk } from '../../core/pipeline/format';
 import type { ComponentRef } from '../../core/pipeline/trace';
-import type { Chunk, DiagnosisCode, EvidenceSpan } from '../../core/types';
+import type { Chunk, DiagnosisCode, EvidenceSpan, PipelineStageId } from '../../core/types';
 import { ImplementationBadge } from '../../ui/ImplementationBadge';
 import { DIAGNOSIS_COPY, type Tone } from '../copy';
 import { formatDuration } from '../format';
 import { markSource, revealSourceMark } from '../sourceMark';
+import { StageGuideCard } from './StageGuideCard';
 
 const TONE_CLASS: Record<Tone, string> = {
   success: 'bg-success-soft text-success',
@@ -68,11 +69,14 @@ export function StageHeader({
   title,
   component,
   durationMs,
+  stage,
   children,
 }: {
   title: string;
   component: ComponentRef | null;
   durationMs: number | null;
+  /** Shows the plain-language guide for this stage above the technical description. */
+  stage?: PipelineStageId;
   children?: ReactNode;
 }) {
   const titleShown = useContext(StageTitleShown);
@@ -90,6 +94,7 @@ export function StageHeader({
         )}
         {durationMs !== null && <span>Ölçülen süre: {formatDuration(durationMs)}</span>}
       </div>
+      {stage ? <StageGuideCard stage={stage} tips={!titleShown} /> : null}
       {children ? <div className="space-y-3 text-ink-muted">{children}</div> : null}
     </header>
   );

@@ -24,7 +24,7 @@ export function GenerationView({ trace, questionTrace }: { trace: QueryTrace; qu
 
   return (
     <div className="space-y-6">
-      <StageHeader title="Yanıt üretimi" component={component} durationMs={durationMs}>
+      <StageHeader title="Yanıt üretimi" stage="generation" component={component} durationMs={durationMs}>
         <p>
           Cevap yalnızca sunulan parçalardaki cümlelerden kurulur. Her cümle, sorgu terimlerinin ne kadarını (nadir terimler
           daha ağırlıklı) içerdiğine göre puanlanır; en iyi destekleyenler kaynaktaki sırasıyla yazılır ve [n] ile hangi

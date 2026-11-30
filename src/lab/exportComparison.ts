@@ -58,7 +58,7 @@ export interface ComparisonExport {
 }
 
 const NOTE =
-  'Bu sonuçlar Mercek RAG Lab v0.1 ile tarayıcıda hesaplandı. Dil modeli yoktur ve cevap üretilmez; yalnızca getirim değerlendirilir.';
+  'Bu sonuçlar Mercek RAG Lab ile tarayıcıda hesaplandı. Metrikler getirimi değerlendirir; cevaplar sunulan parçalardaki cümlelerden kaynak numarasıyla alıntılanır.';
 
 function exportSide(registries: CoreRegistries, comparison: QuestionComparison, side: Side): ExportedSide {
   const { config, trace, results } = comparison[side];

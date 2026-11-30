@@ -49,5 +49,14 @@ describe('configuration descriptions', () => {
     const chunker = REGISTRIES.chunkers.require('structural').label;
     const retriever = REGISTRIES.retrievers.require(config.retriever.id).label;
     expect(summarizeConfig(REGISTRIES, config)).toBe(`${chunker} + ${retriever}, k = 5`);
+    const reranked = resolveConfig(REGISTRIES, { chunker: { id: 'structural' }, retriever: { id: 'hybrid' }, reranker: { id: 'proximity' } });
+    expect(summarizeConfig(REGISTRIES, reranked)).toBe(`${chunker} + Hibrit (BM25 + LSA, RRF) + Terim yakınlığı, k = 5`);
+  });
+
+  it('describes the reranker and the generator', () => {
+    const description = describeConfig(REGISTRIES, resolveConfig(REGISTRIES, { reranker: { id: 'proximity' } }));
+    expect(description.reranker).toMatchObject({ id: 'proximity', implementation: 'simulation' });
+    expect(description.reranker.params.map((p) => p.key)).toEqual(['weight']);
+    expect(description.generator.params.map((p) => p.key)).toEqual(['maxSentences', 'minSupport', 'stemming']);
   });
 });

@@ -387,7 +387,7 @@ export function TurkishPage() {
         <SectionNote>
           Doğurganlık, bir sözcüğün ortalama kaç token’a bölündüğüdür. Bir dil modeli metni token olarak görür; aynı metin
           daha çok token’a bölünürse model daha fazla birim işler. Buradaki üç tokenizer eğitim amaçlı simülasyondur ve
-          bu sürümde getirimde kullanılmaz: getirim, aşağıda anlatılan sözcük analizini kullanır.
+          getirimde kullanılmaz: getirim, aşağıda anlatılan sözcük analizini kullanır.
         </SectionNote>
         <TokenizerLab />
       </PageSection>

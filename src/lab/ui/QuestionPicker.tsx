@@ -28,8 +28,8 @@ function QuestionDetails({ question }: { question: EvalQuestion }) {
       <p className="text-ink-muted">
         {question.answer ? (
           <>
-            Elle yazılmış referans cevap: <span className="text-ink">{question.answer}</span> Sistem cevap üretmez; bu
-            cevap yalnızca neyin aranması gerektiğini gösterir.
+            Elle yazılmış referans cevap: <span className="text-ink">{question.answer}</span> Sistemin kurduğu cevap,
+            Yanıt üretimi aşamasında bu sorunun kanıtlarıyla karşılaştırılır.
           </>
         ) : (
           'Bu sorunun cevabı kaynaklarda yok. Doğru davranış “yeterli bilgi yok” demektir.'

@@ -1,7 +1,7 @@
 import { resolveConfig, type PipelineConfig } from '../core/pipeline/config';
-import type { EvaluationReport } from '../core/pipeline/trace';
+import { ANSWER_VERDICTS, type EvaluationReport } from '../core/pipeline/trace';
 import type { DiagnosisCode, QuestionTag } from '../core/types';
-import { DIAGNOSIS_COPY, DIAGNOSIS_ORDER, TAG_LABEL } from './copy';
+import { ANSWER_COPY, DIAGNOSIS_COPY, DIAGNOSIS_ORDER, TAG_LABEL } from './copy';
 import { describeConfig } from './describe';
 import { formatMetric } from './format';
 import { getReport, REGISTRIES } from './runs';
@@ -43,6 +43,26 @@ export const REPORT_VARIANTS: readonly ReportVariant[] = [
     id: 'structural-naive',
     label: 'Yapısal + JavaScript küçük harf',
     config: resolveConfig(REGISTRIES, { chunker: { id: 'structural' }, retriever: bm25({ casing: 'naive' }) }),
+  },
+  {
+    id: 'structural-proximity',
+    label: 'Yapısal + terim yakınlığı',
+    config: resolveConfig(REGISTRIES, { chunker: { id: 'structural' }, reranker: { id: 'proximity' } }),
+  },
+  {
+    id: 'structural-tfidf',
+    label: 'Yapısal + TF-IDF',
+    config: resolveConfig(REGISTRIES, { chunker: { id: 'structural' }, retriever: { id: 'tfidf' } }),
+  },
+  {
+    id: 'structural-lsa',
+    label: 'Yapısal + LSA',
+    config: resolveConfig(REGISTRIES, { chunker: { id: 'structural' }, retriever: { id: 'lsa' } }),
+  },
+  {
+    id: 'structural-hybrid',
+    label: 'Yapısal + hibrit (BM25 + LSA)',
+    config: resolveConfig(REGISTRIES, { chunker: { id: 'structural' }, retriever: { id: 'hybrid' } }),
   },
 ];
 
@@ -131,7 +151,7 @@ export function renderEvaluationReport(): string {
   const metricLabels = first.report.metrics.map((metric) => metric.evaluator.label);
 
   const out: string[] = [];
-  out.push('# Değerlendirme sonuçları (v0.1)');
+  out.push('# Değerlendirme sonuçları');
   out.push('');
   out.push(
     '> Bu dosya `npm run eval:report` ile üretilir; elle düzenlemeyin. Testler dosyanın koddan',
@@ -141,19 +161,23 @@ export function renderEvaluationReport(): string {
   out.push('');
   out.push(
     `Değerlendirme seti ${questionCount} sorudan oluşur: ${answerableCount} sorunun cevabı kaynaklarda`,
-    `vardır (${first.spans} kanıt aralığı), ${questionCount - answerableCount} sorunun yoktur. Dil modeli`,
-    'yoktur; yalnızca getirim (retrieval) değerlendirilir. Set küçüktür ve tek bir konuyu (arıcılık)',
-    'kapsar; buradaki farklar genelleme için değil, laboratuvarda neyin neyi değiştirdiğini görmek içindir.',
+    `vardır (${first.spans} kanıt aralığı), ${questionCount - answerableCount} sorunun yoktur. Getirim`,
+    '(retrieval) metriklerle ve kanıt teşhisiyle, üretilen cevap ise kanıt aralıklarından alıntı yapıp',
+    'yapmadığıyla değerlendirilir. Cevaplar, sunulan parçalardaki cümleleri alıntılayan üreticiyle kurulur.',
+    'Set küçüktür ve tek bir konuyu (arıcılık) kapsar; buradaki farklar genelleme için değil, laboratuvarda',
+    'neyin neyi değiştirdiğini görmek içindir.',
   );
   out.push('');
 
   out.push('## Yapılandırmalar');
   out.push('');
-  out.push('Belirtilmeyen her ayar varsayılandır (k = 5, “yeterli bilgi yok” eşiği 3, yeterli kapsama %80,');
-  out.push('BM25 k1 = 1,2, b = 0,75, Türkçe küçük harf).');
+  out.push('Belirtilmeyen her ayar varsayılandır: k = 5, yeterli kapsama %80, Türkçe küçük harf, BM25 k1 = 1,2 ve');
+  out.push('b = 0,75, LSA 24 boyut, RRF k = 60. “Yeterli bilgi yok” eşiği getiricinin skor ölçeğine göre değişir:');
+  out.push('BM25 için 3, TF-IDF için 0,1, LSA ve hibrit için 0,5. Yanıt üretici en fazla 2 cümle alır, cümle');
+  out.push('desteği eşiği 0,4’tür.');
   out.push('');
-  out.push(row(['Yapılandırma', 'Parçalayıcı', 'Getirici ayarları', 'Parça sayısı', 'Sözlük']));
-  out.push(divider(5, [0, 1, 2]));
+  out.push(row(['Yapılandırma', 'Parçalayıcı', 'Getirici', 'Analiz', 'Yeniden sıralama', 'Parça sayısı', 'Sözlük']));
+  out.push(divider(7, [0, 1, 2, 3, 4]));
   for (const summary of summaries) {
     const description = describeConfig(REGISTRIES, summary.variant.config);
     const params = summary.variant.config.retriever.params;
@@ -166,7 +190,9 @@ export function renderEvaluationReport(): string {
       row([
         summary.variant.label,
         description.chunker.label,
+        escapeCell(description.retriever.label),
         escapeCell(retrieverParams),
+        escapeCell(description.reranker.label),
         String(summary.chunks),
         summary.vocabulary === null ? '—' : String(summary.vocabulary),
       ]),
@@ -203,6 +229,21 @@ export function renderEvaluationReport(): string {
   }
   out.push('');
 
+  out.push('## Yanıt üretimi');
+  out.push('');
+  out.push(
+    'Soru başına bir sonuç. Cevaptaki bir cümle bir kanıt aralığıyla örtüşüyorsa o kanıt cevapta alıntılanmış',
+    'sayılır. Üretici, sıralama parça sunsa bile hiçbir cümle soruyu yeterince desteklemiyorsa “yeterli bilgi',
+    'yok” der; cevapsız sorularda bu ikinci bir güvenlik ağıdır.',
+  );
+  out.push('');
+  out.push(row(['Yapılandırma', ...ANSWER_VERDICTS.map((verdict) => ANSWER_COPY[verdict].label)]));
+  out.push(divider(ANSWER_VERDICTS.length + 1));
+  for (const summary of summaries) {
+    out.push(row([summary.variant.label, ...ANSWER_VERDICTS.map((verdict) => String(summary.report.answerCounts[verdict]))]));
+  }
+  out.push('');
+
   out.push('## Soru etiketlerine göre bulunan kanıtlar');
   out.push('');
   out.push(row(['Etiket', ...summaries.map((summary) => summary.variant.label)]));
@@ -224,7 +265,8 @@ export function renderEvaluationReport(): string {
   out.push('');
   out.push(
     'Eşik tek bir skordur. Cevapsız soruların en yüksek skoru cevaplanabilir soruların en düşük skorundan',
-    'büyükse hiçbir eşik iki grubu tam ayıramaz.',
+    'büyükse hiçbir eşik iki grubu tam ayıramaz. Skorlar getiriciye göre farklı ölçektedir; satırlar yalnızca',
+    'kendi içinde karşılaştırılmalıdır.',
   );
   out.push('');
   out.push(row(['Yapılandırma', 'Cevapsız soruların en yüksek skoru', 'Cevaplanabilir soruların en düşük skoru', 'Tam ayrılabilir mi?']));
@@ -240,8 +282,8 @@ export function renderEvaluationReport(): string {
   const baseline = summaries.find((summary) => summary.variant.id === 'structural') ?? first;
   out.push(`## Soru soru sonuçlar: ${baseline.variant.label}`);
   out.push('');
-  out.push(row(['Soru', 'Metin', 'En iyi skor', ...metricLabels, 'Teşhis']));
-  out.push(divider(metricLabels.length + 4, [0, 1, metricLabels.length + 3]));
+  out.push(row(['Soru', 'Metin', 'En iyi skor', ...metricLabels, 'Teşhis', 'Cevap']));
+  out.push(divider(metricLabels.length + 5, [0, 1, metricLabels.length + 3, metricLabels.length + 4]));
   for (const trace of baseline.report.questions) {
     const metrics = trace.evaluation.output.metrics.map((metric) => formatMetric(metric.value));
     const diagnoses = trace.evaluation.output.diagnoses.map((diagnosis) => DIAGNOSIS_COPY[diagnosis.code].label).join(', ');
@@ -252,6 +294,7 @@ export function renderEvaluationReport(): string {
         score(trace.ranking.output.topScore),
         ...metrics,
         escapeCell(diagnoses),
+        ANSWER_COPY[trace.evaluation.output.answer.verdict].label,
       ]),
     );
   }
@@ -268,6 +311,11 @@ export function renderEvaluationReport(): string {
     '  dediğinde sunulan liste boştur ve üç metrik de 0 olur.',
     '- Örtüşen parçalarda aynı kanıtı iki parça kapsayabilir; teşhis “bulundu” derken Recall@k 1’in altında',
     '  kalabilir.',
+    '- LSA vektörleri bu üç kaynaktan öğrenilir; bu kadar küçük bir derlemde “anlamsal” eşleşme sınırlıdır ve',
+    '  sonuçlar TF-IDF’e yakındır. Hibrit getirimin skoru sıralara dayandığı için eşik burada neredeyse hiç',
+    '  ayırt edici değildir; cevapsız soruları ayırmada yanıt üreticinin cümle desteği eşiği daha etkilidir.',
+    '- Yanıt üretici yalnızca alıntı yapar: “kanıta dayalı” bir cevap, kanıt cümlesini içerir ama soruyu',
+    '  her zaman tam cümleyle cevaplamaz.',
   );
   out.push('');
   return out.join('\n');

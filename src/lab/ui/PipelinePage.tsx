@@ -9,6 +9,7 @@ import { SourceViewer } from './SourceViewer';
 import { STAGE_PANEL_ID, StageRail, stageTabId } from './StageRail';
 import { ChunkingView } from './stages/ChunkingView';
 import { EvaluationView } from './stages/EvaluationView';
+import { GenerationView } from './stages/GenerationView';
 import { LoadingView } from './stages/LoadingView';
 import { RankingView } from './stages/RankingView';
 import { RetrievalView } from './stages/RetrievalView';
@@ -35,6 +36,7 @@ export function PipelinePage() {
     chunking: <ChunkingView trace={trace} questionTrace={questionTrace} />,
     retrieval: <RetrievalView trace={trace} questionTrace={questionTrace} />,
     ranking: <RankingView trace={trace} questionTrace={questionTrace} />,
+    generation: <GenerationView trace={trace} questionTrace={questionTrace} />,
     evaluation: (
       <EvaluationView
         trace={trace}
@@ -48,7 +50,7 @@ export function PipelinePage() {
     <article className="space-y-8">
       <PageHeader
         title="Boru hattı"
-        lead="Bir soru seç ve her aşamada ne olduğunu incele. Bütün sayılar şu anda bu tarayıcıda, örnek kaynaklar üzerinde hesaplanır. Dil modeli yoktur ve cevap üretilmez: laboratuvar getirimi inceler."
+        lead="Bir soru seç ve her aşamada ne olduğunu incele: yükleme, parçalama, getirim, sıralama, yanıt üretimi ve değerlendirme. Bütün sayılar şu anda bu tarayıcıda, örnek kaynaklar üzerinde hesaplanır. Cevap, sunulan parçalardaki cümlelerden kaynak numarasıyla kurulur."
       />
 
       <div ref={pickerRef} className="max-w-3xl">

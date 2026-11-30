@@ -8,7 +8,7 @@ import { readConfig, writeConfig } from './configCodec';
  * side panel and a shared link always agree on what is being shown.
  */
 
-export const LAB_STAGES = ['loading', 'chunking', 'retrieval', 'ranking', 'evaluation'] as const;
+export const LAB_STAGES = ['loading', 'chunking', 'retrieval', 'ranking', 'generation', 'evaluation'] as const;
 export type LabStage = (typeof LAB_STAGES)[number];
 
 /** Either an evaluation question (with known evidence) or a free-text query. */

@@ -56,6 +56,31 @@ describe('config codec', () => {
     expect(switched.retriever).toEqual(structural.retriever);
   });
 
+  it('round-trips the reranker, the generator and a retriever-specific threshold', () => {
+    const full = resolveConfig(registries, {
+      retriever: { id: 'lsa', params: { dimensions: 16, minSimilarity: 0.3 } },
+      reranker: { id: 'proximity', params: { weight: 1.2 } },
+      generator: { id: 'extractive', params: { maxSentences: 3, minSupport: 0.25, stemming: false } },
+      minScore: 0.42,
+    });
+    const text = writeConfig(new URLSearchParams(), full).toString();
+    expect(text).toContain('rr=proximity');
+    expect(text).toContain('rr.weight=1.2');
+    expect(text).toContain('gen=extractive');
+    expect(text).toContain('gen.minSupport=0.25');
+    expect(readConfig(registries, new URLSearchParams(text))).toEqual(full);
+  });
+
+  it('does not carry a threshold over to a retriever with another score scale', () => {
+    // The base is BM25 with threshold 2.4; a link that only switches to TF-IDF gets TF-IDF's own default.
+    expect(readConfig(registries, new URLSearchParams('rt=tfidf'), '', structural).minScore).toBe(0.1);
+    expect(readConfig(registries, new URLSearchParams('rt=bm25'), '', structural).minScore).toBe(2.4);
+    // Old links without reranker or generator keys get the defaults.
+    const old = readConfig(registries, new URLSearchParams('ch=structural&rt=bm25&k=5&minScore=3&minCoverage=0.8'));
+    expect(old.reranker.id).toBe('none');
+    expect(old.generator.id).toBe('extractive');
+  });
+
   it('identifies configurations and chunkings', () => {
     expect(configKey(readConfig(registries, writeConfig(new URLSearchParams(), structural)))).toBe(configKey(structural));
     expect(sameChunking(defaults, { ...defaults, k: 2, minScore: 0 })).toBe(true);

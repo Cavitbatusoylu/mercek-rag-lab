@@ -6,7 +6,7 @@ import type { CoreRegistries, Registry } from '../core/registry';
  * Reads and writes a pipeline configuration as URL query parameters, so a
  * lab state can be shared as a link:
  *
- *   ch=structural&ch.maxChars=1200&rt=bm25&rt.k1=1.2&k=5&minScore=3&minCoverage=0.8
+ *   ch=structural&ch.maxChars=1200&rt=bm25&rt.k1=1.2&rr=none&gen=extractive&gen.maxSentences=2&k=5&minScore=3&minCoverage=0.8
  *
  * Every value is written (not only non-defaults), so a link reproduces the
  * same run even if a default changes later. A prefix ("a.", "b.") lets
@@ -16,6 +16,8 @@ import type { CoreRegistries, Registry } from '../core/registry';
 
 const CHUNKER = 'ch';
 const RETRIEVER = 'rt';
+const RERANKER = 'rr';
+const GENERATOR = 'gen';
 
 function formatValue(value: ParamValue): string {
   if (typeof value === 'boolean') return value ? '1' : '0';
@@ -46,6 +48,8 @@ function writeChoice(params: URLSearchParams, key: string, choice: ComponentChoi
 export function writeConfig(params: URLSearchParams, config: PipelineConfig, prefix = ''): URLSearchParams {
   writeChoice(params, `${prefix}${CHUNKER}`, config.chunker);
   writeChoice(params, `${prefix}${RETRIEVER}`, config.retriever);
+  writeChoice(params, `${prefix}${RERANKER}`, config.reranker);
+  writeChoice(params, `${prefix}${GENERATOR}`, config.generator);
   for (const spec of PIPELINE_PARAMS) {
     params.set(`${prefix}${spec.key}`, formatValue(config[spec.key as 'k' | 'minScore' | 'minCoverage']));
   }
@@ -78,15 +82,20 @@ export function readConfig(
   prefix = '',
   base: PipelineConfig = resolveConfig(registries),
 ): PipelineConfig {
+  const retriever = readChoice(params, `${prefix}${RETRIEVER}`, registries.retrievers, base.retriever);
   const settings: Record<string, unknown> = {};
   for (const spec of PIPELINE_PARAMS) {
     const raw = params.get(`${prefix}${spec.key}`);
     const value = raw === null ? undefined : parseValue(spec, raw);
-    settings[spec.key] = value ?? base[spec.key as 'k' | 'minScore' | 'minCoverage'];
+    // A threshold carries over from the base only while the retriever (and so the score scale) stays the same.
+    const inherited = spec.key !== 'minScore' || retriever.id === base.retriever.id;
+    settings[spec.key] = value ?? (inherited ? base[spec.key as 'k' | 'minScore' | 'minCoverage'] : undefined);
   }
   return resolveConfig(registries, {
     chunker: readChoice(params, `${prefix}${CHUNKER}`, registries.chunkers, base.chunker),
-    retriever: readChoice(params, `${prefix}${RETRIEVER}`, registries.retrievers, base.retriever),
+    retriever,
+    reranker: readChoice(params, `${prefix}${RERANKER}`, registries.rerankers, base.reranker),
+    generator: readChoice(params, `${prefix}${GENERATOR}`, registries.generators, base.generator),
     ...settings,
   });
 }

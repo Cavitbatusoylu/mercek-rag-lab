@@ -5,7 +5,7 @@ import { PageHeader, PageSection } from '../../pages/PageParts';
 import { Button } from '../../ui/Button';
 import { ImplementationBadge } from '../../ui/ImplementationBadge';
 import type { ComparedResult, MetricDifference, Side, SideResult } from '../compare';
-import { DIAGNOSIS_COPY } from '../copy';
+import { ANSWER_COPY, DIAGNOSIS_COPY } from '../copy';
 import { describeConfig, summarizeConfig } from '../describe';
 import { downloadText } from '../download';
 import { buildComparisonExport, comparisonToJson, comparisonToMarkdown } from '../exportComparison';
@@ -15,7 +15,7 @@ import { REGISTRIES } from '../runs';
 import { clearSourceMark } from '../sourceMark';
 import { ConfigForm } from './ConfigForm';
 import { CopyLinkButton } from './CopyLinkButton';
-import { DiagnosisBadge, RelevanceBadge, RevealChunkButton, TableScroll, TD, TH } from './parts';
+import { DiagnosisBadge, RelevanceBadge, RevealChunkButton, TableScroll, TD, TH, ToneBadge } from './parts';
 import { QuestionPicker } from './QuestionPicker';
 import { SourceViewer } from './SourceViewer';
 import { COMPARE_DEFAULTS, useCompareLab } from './useCompareLab';
@@ -138,7 +138,22 @@ function ResultColumn({ side, result, sameChunking }: { side: Side; result: Side
           })}
         </ol>
       )}
+      <AnswerBox result={result} side={side} />
     </section>
+  );
+}
+
+function AnswerBox({ result, side }: { result: SideResult; side: Side }) {
+  const answer = result.trace.generation.output;
+  const verdict = ANSWER_COPY[result.trace.evaluation.output.answer.verdict];
+  return (
+    <div className="space-y-2 rounded-md border border-dashed border-line-strong p-3 text-sm">
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">{SIDE_NAME[side]} tarafının cevabı</span>
+        <ToneBadge tone={verdict.tone}>{verdict.label}</ToneBadge>
+      </p>
+      <p className={answer.abstained ? 'text-warning' : ''}>{answer.abstained ? 'Yeterli bilgi yok.' : answer.text}</p>
+    </div>
   );
 }
 
@@ -159,7 +174,7 @@ export function ComparePage() {
     <article className="space-y-10">
       <PageHeader
         title="Yan yana deney"
-        lead="Aynı soruyu iki farklı ayarla çalıştır ve neyin değiştiğini gör: sıralama, metrikler ve teşhis. Sonuçların tamamı bu tarayıcıda hesaplanır."
+        lead="Aynı soruyu iki farklı ayarla çalıştır ve neyin değiştiğini gör: sıralama, cevap, metrikler ve teşhis. Sonuçların tamamı bu tarayıcıda hesaplanır."
       />
 
       <div className="max-w-3xl">

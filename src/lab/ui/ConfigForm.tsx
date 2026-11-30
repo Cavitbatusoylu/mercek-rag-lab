@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PIPELINE_PARAMS, resolveConfig, type ComponentChoice, type PipelineConfig } from '../../core/pipeline/config';
+import { pipelineParams, resolveConfig, type ComponentChoice, type PipelineConfig } from '../../core/pipeline/config';
 import type { ParamSpec, ParamValue } from '../../core/params';
 import type { Registry } from '../../core/registry';
 import type { ImplementationKind } from '../../core/types';
@@ -9,6 +9,7 @@ import { REGISTRIES } from '../runs';
 import { ParamControl } from './ParamControl';
 
 type SettingKey = 'k' | 'minScore' | 'minCoverage';
+type Part = 'chunker' | 'retriever' | 'reranker' | 'generator';
 
 interface ComponentLike {
   readonly id: string;
@@ -24,6 +25,12 @@ interface ConfigFormProps {
   /** Configuration that "Varsayılanlara dön" restores. */
   defaults: PipelineConfig;
   idPrefix: string;
+  /**
+   * Threshold to use after switching to another retriever; undefined takes
+   * that retriever's own default. Thresholds do not carry over between
+   * retrievers because their score scales differ.
+   */
+  minScoreFor?: (retrieverId: string) => number | undefined;
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -105,13 +112,17 @@ function ComponentPicker<T extends ComponentLike>({
  * the registered components and their parameter specs; the result is passed
  * through resolveConfig, so the form can never produce an invalid state.
  */
-export function ConfigForm({ config, onChange, defaults, idPrefix }: ConfigFormProps) {
-  const update = (patch: Partial<Record<'chunker' | 'retriever', ComponentChoice>> & Partial<Record<SettingKey, number>>) =>
+export function ConfigForm({ config, onChange, defaults, idPrefix, minScoreFor }: ConfigFormProps) {
+  const update = (patch: Partial<Record<Part, ComponentChoice>> & Partial<Record<SettingKey, number | undefined>>) =>
     onChange(resolveConfig(REGISTRIES, { ...config, ...patch }));
-  const setParam = (part: 'chunker' | 'retriever', key: string, value: ParamValue) =>
+  const setParam = (part: Part, key: string, value: ParamValue) =>
     update({ [part]: { id: config[part].id, params: { ...config[part].params, [key]: value } } });
-  const choose = (part: 'chunker' | 'retriever', id: string) => update({ [part]: { id, params: {} } });
+  const choose = (part: Part, id: string) => {
+    if (part === 'retriever' && id !== config.retriever.id) update({ retriever: { id, params: {} }, minScore: minScoreFor?.(id) });
+    else update({ [part]: { id, params: {} } });
+  };
   const isDefault = JSON.stringify(config) === JSON.stringify(defaults);
+  const settings = pipelineParams(REGISTRIES.retrievers.require(config.retriever.id).scoreScale);
 
   return (
     <form className="space-y-7" onSubmit={(event) => event.preventDefault()}>
@@ -133,8 +144,17 @@ export function ConfigForm({ config, onChange, defaults, idPrefix }: ConfigFormP
           onParam={(key, value) => setParam('retriever', key, value)}
         />
       </Group>
+      <Group title="Yeniden sıralama">
+        <ComponentPicker
+          registry={REGISTRIES.rerankers}
+          choice={config.reranker}
+          name={`${idPrefix}-reranker`}
+          onChoose={(id) => choose('reranker', id)}
+          onParam={(key, value) => setParam('reranker', key, value)}
+        />
+      </Group>
       <Group title="Sunum ve değerlendirme">
-        {PIPELINE_PARAMS.map((spec) => (
+        {settings.map((spec) => (
           <ParamControl
             key={spec.key}
             spec={spec}
@@ -143,6 +163,15 @@ export function ConfigForm({ config, onChange, defaults, idPrefix }: ConfigFormP
             onChange={(value) => update({ [spec.key]: value } as Partial<Record<SettingKey, number>>)}
           />
         ))}
+      </Group>
+      <Group title="Yanıt üretimi">
+        <ComponentPicker
+          registry={REGISTRIES.generators}
+          choice={config.generator}
+          name={`${idPrefix}-generator`}
+          onChoose={(id) => choose('generator', id)}
+          onParam={(key, value) => setParam('generator', key, value)}
+        />
       </Group>
       <Button size="sm" disabled={isDefault} onClick={() => onChange(defaults)}>
         Varsayılanlara dön

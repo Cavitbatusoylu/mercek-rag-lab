@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react';
 import { describeChunk, formatScore } from '../../../core/pipeline/format';
 import { chunkGain } from '../../../core/pipeline/relevance';
 import type { QueryTrace, QuestionTrace } from '../../../core/pipeline/trace';
+import type { ScoredChunk } from '../../../core/types';
 import { Button } from '../../../ui/Button';
 import { describeConfig } from '../../describe';
 import { formatDecimal, formatDuration, formatInteger } from '../../format';
@@ -9,6 +10,18 @@ import { REGISTRIES } from '../../runs';
 import { RelevanceBadge, RevealChunkButton, Stat, StageHeader, StatList, TableScroll, TD, TH } from '../parts';
 
 const PAGE_SIZE = 10;
+
+/** How each built-in retriever scores, in one or two sentences; unknown retrievers get a generic text. */
+const HOW_IT_SCORES: Record<string, string> = {
+  bm25:
+    'BM25 sorgudaki her terimi parçalarda arar. Bir terimin katkısı, parçada kaç kez geçtiğine (tf), kaç parçada geçtiğine (idf: nadir terim daha değerlidir) ve parçanın uzunluğuna bağlıdır. Hiçbir sorgu terimini içermeyen parçanın skoru 0’dır ve aday sayılmaz.',
+  tfidf:
+    'TF-IDF, parçayı ve sorguyu terim ağırlıklarından (tf × idf) oluşan vektörlere çevirir; skor iki vektör arasındaki açının kosinüsüdür (0–1). Her eşleşen terimin katkısı ayrı ayrı görülebilir; toplamları kosinüsü verir.',
+  lsa:
+    'LSA, parça × terim matrisinin tekil değer ayrışımıyla her parçaya yoğun bir vektör öğrenir. Skor, sorgu vektörüyle kosinüs benzerliğidir; ortak sözcük olmadan da yüksek olabilir. Yoğun vektörün skoru terimlere ayrılamaz. Benzerliği aday eşiğinin altında kalan parçalar aday sayılmaz.',
+  hybrid:
+    'Hibrit getirim BM25 ile LSA’yı ayrı ayrı çalıştırır ve sıralarını Karşılıklı Sıra Birleştirme (RRF) ile birleştirir: her liste 1 / (k + sıra) kadar katkı verir. Skor en yüksek olası değere bölünür; 1, iki listede de birinci demektir.',
+};
 
 export function RetrievalView({ trace, questionTrace }: { trace: QueryTrace; questionTrace: QuestionTrace | null }) {
   const { indexing } = trace.corpus;
@@ -22,9 +35,8 @@ export function RetrievalView({ trace, questionTrace }: { trace: QueryTrace; que
     <div className="space-y-6">
       <StageHeader title="Getirim" component={trace.retrieval.component} durationMs={trace.retrieval.durationMs}>
         <p>
-          BM25 sorgudaki her terimi parçalarda arar. Bir terimin katkısı, parçada kaç kez geçtiğine (tf), kaç parçada
-          geçtiğine (idf: nadir terim daha değerlidir) ve parçanın uzunluğuna bağlıdır. Hiçbir sorgu terimini içermeyen
-          parçanın skoru 0’dır ve aday sayılmaz.
+          {HOW_IT_SCORES[trace.config.retriever.id] ??
+            'Getirici her parçaya sorguyla ilgisine göre bir skor verir; aday listesi skora göre sıralanır.'}
         </p>
         <p>Dizin bir kez kurulur ({formatDuration(indexing.durationMs)}); her sorgu yalnızca aramayı çalıştırır.</p>
       </StageHeader>
@@ -65,12 +77,12 @@ export function RetrievalView({ trace, questionTrace }: { trace: QueryTrace; que
           <Stat label="Dizindeki parça" value={formatInteger(stats.documents)} />
           <Stat label="Farklı terim" value={formatInteger(stats.vocabularySize)} />
           <Stat label="Parça başına ortalama terim" value={formatDecimal(Number(stats.averageTerms.toFixed(1)))} />
-          <Stat label="Aday (skor > 0)" value={formatInteger(candidates.length)} />
+          <Stat label="Aday" value={formatInteger(candidates.length)} />
         </StatList>
       )}
 
       {candidates.length === 0 ? (
-        <p className="rounded-md bg-sunken px-3 py-2 text-sm">Hiçbir parça sorgu terimlerinden birini içermiyor; aday yok.</p>
+        <p className="rounded-md bg-sunken px-3 py-2 text-sm">Hiçbir parça aday olacak kadar sorguya benzemiyor; aday yok.</p>
       ) : (
         <>
           <TableScroll label="Adaylar ve skorları">
@@ -113,14 +125,14 @@ export function RetrievalView({ trace, questionTrace }: { trace: QueryTrace; que
                             onClick={() => setOpen(expanded ? null : candidate.chunk.id)}
                             className="rounded-sm text-sm whitespace-nowrap text-accent underline underline-offset-2"
                           >
-                            {expanded ? 'Terim katkılarını gizle' : 'Terim katkıları'}
+                            {expanded ? 'Skor ayrıntısını gizle' : 'Skor ayrıntısı'}
                           </button>
                         </td>
                       </tr>
                       {expanded && (
                         <tr id={detailsId} className="bg-surface">
                           <td colSpan={questionTrace ? 5 : 4} className="px-3 py-3">
-                            <TermBreakdown breakdown={candidate.breakdown ?? []} total={candidate.score} />
+                            <ScoreDetail candidate={candidate} />
                           </td>
                         </tr>
                       )}
@@ -131,7 +143,8 @@ export function RetrievalView({ trace, questionTrace }: { trace: QueryTrace; que
             </table>
           </TableScroll>
           <p className="text-sm text-ink-muted">
-            Soluk satırlar ilk k = {trace.config.k} sonucun dışında kalan adaylar.
+            Soluk satırlar getirim sırasında ilk k = {trace.config.k} sonucun dışında kalan adaylar
+            {trace.config.reranker.id === 'none' ? '.' : '; yeniden sıralamadan sonraki sıra Sıralama aşamasındadır.'}
           </p>
           {candidates.length > visible && (
             <Button size="sm" onClick={() => setVisible((count) => count + PAGE_SIZE * 2)}>
@@ -144,8 +157,42 @@ export function RetrievalView({ trace, questionTrace }: { trace: QueryTrace; que
   );
 }
 
+/** Explains one candidate's score with whatever the retriever recorded. */
+function ScoreDetail({ candidate }: { candidate: ScoredChunk }) {
+  if (candidate.fusion) {
+    return (
+      <table className="text-sm">
+        <caption className="pb-2 text-left text-xs text-ink-muted">
+          Skor, listelerin RRF katkılarının toplamıdır: {formatScore(candidate.score)}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" className="pr-4 text-left text-xs font-semibold text-ink-muted">Liste</th>
+            <th scope="col" className="pr-4 text-right text-xs font-semibold text-ink-muted">Sıra</th>
+            <th scope="col" className="pr-4 text-right text-xs font-semibold text-ink-muted">Kendi skoru</th>
+            <th scope="col" className="text-right text-xs font-semibold text-ink-muted">Katkı</th>
+          </tr>
+        </thead>
+        <tbody>
+          {candidate.fusion.map((part) => (
+            <tr key={part.retriever}>
+              <td className="pr-4">{part.retriever}</td>
+              <td className="pr-4 text-right tabular-nums">{part.rank === null ? 'listede yok' : formatInteger(part.rank)}</td>
+              <td className="pr-4 text-right tabular-nums">{part.score === null ? '—' : formatScore(part.score)}</td>
+              <td className="text-right tabular-nums">{formatScore(part.contribution)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
+  if (!candidate.breakdown || candidate.breakdown.length === 0) {
+    return <p className="text-sm text-ink-muted">Bu skor yoğun vektörlerin kosinüs benzerliğidir; tek tek terimlere ayrılamaz.</p>;
+  }
+  return <TermBreakdown breakdown={candidate.breakdown} total={candidate.rerank?.retrievalScore ?? candidate.score} />;
+}
+
 function TermBreakdown({ breakdown, total }: { breakdown: readonly { term: string; tf: number; idf: number; contribution: number }[]; total: number }) {
-  if (breakdown.length === 0) return <p className="text-sm text-ink-muted">Bu parça için terim dökümü yok.</p>;
   return (
     <table className="text-sm">
       <caption className="pb-2 text-left text-xs text-ink-muted">

@@ -20,6 +20,10 @@ export function stageSummary(stage: LabStage, trace: QueryTrace, questionTrace: 
       return `${formatInteger(trace.retrieval.output.candidates.length)} aday`;
     case 'ranking':
       return trace.ranking.output.abstained ? 'Yeterli bilgi yok' : `${trace.ranking.output.presented.length} sonuç sunuldu`;
+    case 'generation': {
+      const answer = trace.generation.output;
+      return answer.abstained ? 'Yeterli bilgi yok' : `${answer.sentences.length} cümlelik cevap`;
+    }
     case 'evaluation': {
       if (!questionTrace) return 'Kanıt bilinmiyor';
       const diagnoses = questionTrace.evaluation.output.diagnoses;
@@ -69,7 +73,7 @@ export function StageRail({ stage, onChange, trace, questionTrace }: StageRailPr
       role="tablist"
       aria-label="Boru hattı aşamaları"
       onKeyDown={onKeyDown}
-      className="relative grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-5"
+      className="relative grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3 lg:grid-cols-6"
     >
       {LAB_STAGES.map((candidate, index) => {
         const selected = candidate === stage;

@@ -92,7 +92,7 @@ describe('comparison export', () => {
     expect(parsed.b.config).toEqual(STRUCTURAL_CONFIG);
     expect(parsed.a.results.length).toBe(comparison.a.results.length);
     expect(parsed.a.metrics['recall-at-k']).toBe(comparison.metrics[0]!.a);
-    expect(parsed.note).toContain('Dil modeli yoktur');
+    expect(parsed.note).toContain('kaynak numarasıyla alıntılanır');
   });
 
   it('Markdown shows the same numbers in Turkish format', () => {

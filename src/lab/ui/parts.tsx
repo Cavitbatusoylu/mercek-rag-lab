@@ -30,14 +30,18 @@ function ToneIcon({ tone }: { tone: Tone }) {
   );
 }
 
-export function DiagnosisBadge({ code }: { code: DiagnosisCode }) {
-  const { label, tone } = DIAGNOSIS_COPY[code];
+export function ToneBadge({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <span className={`inline-flex items-center gap-1 rounded-sm px-1.5 py-px text-xs font-medium ${TONE_CLASS[tone]}`}>
       <ToneIcon tone={tone} />
-      {label}
+      {children}
     </span>
   );
+}
+
+export function DiagnosisBadge({ code }: { code: DiagnosisCode }) {
+  const { label, tone } = DIAGNOSIS_COPY[code];
+  return <ToneBadge tone={tone}>{label}</ToneBadge>;
 }
 
 /** Relevance of a result to the question's evidence, judged with the coverage rule. */

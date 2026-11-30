@@ -24,7 +24,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export const STAGE_NOTES: Record<LabStage, readonly string[]> = {
   loading: [
     'Yükleyiciler her kaynağı biçimine göre okur: düz metin satırlara, Markdown başlıklara, CSV satır ve hücrelere ayrılır.',
-    'Bu laboratuvarda yalnızca uygulamayla gelen üç örnek kaynak vardır; kendi dosyanı yükleme v0.1’de yok.',
+    'Boru hattı, kanıt aralıkları işaretli üç örnek kaynakla çalışır; teşhis ve metrikler bu işaretlere dayanır. Kendi belgelerin (TXT, Markdown, CSV, HTML, Word, PDF) için Proje alanını kullan.',
   ],
   chunking: [
     'Sabit boyutlu parçalama metni belirli uzunlukta, isteğe bağlı örtüşen pencerelere böler; belgenin yapısını bilmez.',
@@ -32,13 +32,20 @@ export const STAGE_NOTES: Record<LabStage, readonly string[]> = {
     'Parça çok küçükse kanıt bölünür; çok büyükse ilgisiz metin de gelir ve skor sulanır.',
   ],
   retrieval: [
-    'BM25 sözcük tabanlıdır: anlamı değil, ortak terimleri görür. Aynı şeyi farklı sözcüklerle soran bir soru (farklı ifade) bu yüzden kaçabilir.',
+    'BM25 ve TF-IDF sözcük tabanlıdır: anlamı değil, ortak terimleri görür. Aynı şeyi farklı sözcüklerle soran bir soru (farklı ifade) bu yüzden kaçabilir.',
+    'LSA her parçaya belgelerden öğrenilen yoğun bir vektör verir; ortak sözcük olmadan da eşleşebilir ama ayrıntıda bulanıklaşır. Hibrit getirim BM25 ile LSA’nın sıralarını RRF ile birleştirir.',
     'Türkçede ekler aynı sözcüğü farklı terimlere dönüştürür (“kovan”, “kovanda”, “kovanların”). Ek kırpma bunu kısmen giderir, ama sezgisel bir yöntemdir ve hata yapar.',
-    'Bu boru hattında belirteçleme, BM25’in kendi sözcük analizidir. BPE gibi alt sözcük tokenizer’ları ayrıca incelenecek (Türkçe katmanı, hazırlanıyor).',
+    'Bu boru hattında belirteçleme, getiricinin kendi sözcük analizidir. BPE gibi alt sözcük tokenizer’ları Türkçe katmanında ayrıca incelenir.',
   ],
   ranking: [
+    'İsteğe bağlı yeniden sıralama (terim yakınlığı), sorgu terimleri birbirine yakın geçen adayları öne alır; sıralama aşaması bu yeni sıraya bakar.',
     'Sunulan sonuç sayısı k ile, “yeterli bilgi yok” kararı eşikle belirlenir. Eşiği yükseltmek yanlış kanıt sunmayı azaltır, ama cevabı olan sorularda da susmaya yol açar.',
     'Örnek veride, varsayılan ayarlarla da yapısal parçalamayla da hiçbir eşik değeri cevaplanabilir ve cevapsız soruları tam olarak ayırmıyor (bunu bir test doğrular). Bu, sözcük tabanlı skorun bir sınırıdır.',
+  ],
+  generation: [
+    'Üretici cevabı yalnızca sunulan parçalardaki cümlelerden kurar ve her cümleye kaynak numarası ekler; kaynakta olmayan bir şey söyleyemez.',
+    'Sunulan parçaların hiçbir cümlesi soruyu yeterince desteklemiyorsa üretici de “yeterli bilgi yok” der. Bu, skor eşiğinden sonra ikinci bir güvenlik ağıdır.',
+    'Değerlendirme sorularında cevabın kanıt aralıklarından alıntı yapıp yapmadığı ayrıca denetlenir.',
   ],
   evaluation: [
     'Recall@k: ilgili parçaların ne kadarı ilk k sonuçta. MRR: ilk ilgili parçanın sırasının tersi (k ile sınırlı değil). nDCG@k: ilgili parçalar ne kadar üstte.',

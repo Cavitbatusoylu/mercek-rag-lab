@@ -53,6 +53,8 @@ function describeChoice<T extends { id: string; label: string; implementation: I
 export interface ConfigDescription {
   readonly chunker: ChoiceDescription;
   readonly retriever: ChoiceDescription;
+  readonly reranker: ChoiceDescription;
+  readonly generator: ChoiceDescription;
   readonly settings: readonly ParamDescription[];
 }
 
@@ -60,13 +62,16 @@ export function describeConfig(registries: CoreRegistries, config: PipelineConfi
   return {
     chunker: describeChoice(registries.chunkers.require(config.chunker.id), config.chunker),
     retriever: describeChoice(registries.retrievers.require(config.retriever.id), config.retriever),
+    reranker: describeChoice(registries.rerankers.require(config.reranker.id), config.reranker),
+    generator: describeChoice(registries.generators.require(config.generator.id), config.generator),
     settings: describeParams(PIPELINE_PARAMS, { k: config.k, minScore: config.minScore, minCoverage: config.minCoverage }),
   };
 }
 
-/** One line, e.g. "Yapısal (başlık tabanlı) + BM25, k = 5". */
+/** One line, e.g. "Yapısal (başlık tabanlı) + BM25, k = 5" (a reranker is named when one is used). */
 export function summarizeConfig(registries: CoreRegistries, config: PipelineConfig): string {
   const chunker = registries.chunkers.require(config.chunker.id).label;
   const retriever = registries.retrievers.require(config.retriever.id).label;
-  return `${chunker} + ${retriever}, k = ${config.k}`;
+  const reranker = config.reranker.id === 'none' ? '' : ` + ${registries.rerankers.require(config.reranker.id).label}`;
+  return `${chunker} + ${retriever}${reranker}, k = ${config.k}`;
 }

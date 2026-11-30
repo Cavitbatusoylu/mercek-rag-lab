@@ -42,10 +42,10 @@ export function LandingShell({ title, Page }: { title: string; Page: ComponentTy
       <div aria-hidden="true" className="mk-gradient-line fixed inset-x-0 top-0 z-40 h-0.5" />
       <header className="sticky top-0 z-30 border-b border-line bg-[color-mix(in_oklab,var(--mk-canvas)_86%,transparent)] backdrop-blur-md">
         <div className="mx-auto flex h-(--mk-topbar-height) max-w-(--mk-wide) items-center gap-3 px-4 md:px-8">
-          <a href={formatHash('/')}className="flex items-center gap-2 rounded-sm">
-            <BrandMark className="size-6" />
+          <a href={formatHash('/')} className="flex min-w-0 items-center gap-2 rounded-sm whitespace-nowrap">
+            <BrandMark className="size-7 shrink-0" />
             <span className="text-base font-semibold">Mercek</span>
-            <span className="text-base text-ink-muted">RAG Lab</span>
+            <span className="hidden text-base text-ink-muted sm:inline">RAG Lab</span>
             <span className="sr-only"> ana sayfası</span>
           </a>
           <nav aria-label="Bölümler" className="ml-6 hidden md:block">
@@ -65,9 +65,10 @@ export function LandingShell({ title, Page }: { title: string; Page: ComponentTy
           <div className="ml-auto flex items-center gap-2">
             <a
               href={formatHash('/learn')}
-              className="hidden h-8 items-center rounded-md border border-line-strong px-3 text-sm font-medium transition-colors duration-(--mk-duration-fast) hover:bg-sunken sm:inline-flex"
+              className="inline-flex h-9 items-center rounded-md border border-line-strong px-3 text-sm font-medium whitespace-nowrap transition-colors duration-(--mk-duration-fast) hover:bg-sunken"
             >
-              Uygulamayı aç
+              <span className="sm:hidden">Uygulama</span>
+              <span className="hidden sm:inline">Uygulamayı aç</span>
             </a>
             <ThemeSwitcher />
           </div>

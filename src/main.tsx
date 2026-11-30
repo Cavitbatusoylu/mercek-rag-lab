@@ -10,6 +10,7 @@ import './styles/index.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { registerServiceWorker } from './lib/serviceWorker';
 import { ThemeProvider } from './lib/theme/ThemeProvider';
 import { MotionProvider } from './ui/motion/MotionProvider';
 
@@ -25,3 +26,5 @@ createRoot(container).render(
     </ThemeProvider>
   </StrictMode>,
 );
+
+registerServiceWorker();

@@ -23,6 +23,24 @@
   sayılar bir an parlar, dar ekranda sekme göstergesi kayar. Animasyon yalnızca aşamaların sırasını gösterir;
   ekrandaki süreler ölçülen sürelerdir. “Hareketi azalt” açıkken hareket yoktur.
 
+### Logo, mobil ve telefona kurulum
+- Yeni logo: metin satırlarının üzerinde duran bir mercek; merceğin altındaki satır bal sarısıyla işaretli
+  (kaynakta kanıtı vurgulamak). Üst çubuk, sekme ikonu ve ana ekran ikonları aynı logoyu kullanır
+  (`public/logo.svg`, `public/logo-maskable.svg`, `public/icons/`).
+- Uygulama telefona kurulabilir: web uygulaması bildirimi (`manifest.webmanifest`), Android için maskelenebilir
+  ikonlar, iOS için `apple-touch-icon`. Kurulan uygulama kendi penceresinde, Mercek adıyla açılır.
+- Çevrimdışı açılış: bir kez açılan sayfalar service worker ile önbelleğe alınır; bağlantı yokken uygulama yine
+  açılır. Yalnızca aynı kaynaktan gelen GET istekleri önbelleğe alınır, hiçbir veri gönderilmez.
+- Dar ekranlar: telefonda form alanları 16 px yazıyla gösterilir (iOS odaklanınca sayfayı büyütmez), dokunmada
+  çift dokunma gecikmesi yoktur, üst çubukta marka adı 360 px genişlikte iki satıra bölünmez, tanıtım sayfasında
+  telefonda da uygulamayı açan bir bağlantı vardır, aşama kartlarındaki “Aşamayı aç” ipucu dokunmatik ekranda
+  görünür.
+- Proje alanında belge eklenmeden değiştirilen ayarlar artık sayfa yenilenince kaybolmaz.
+- Vercel yayını için `vercel.json`: derlenmiş dosyalar kalıcı önbelleğe alınır, sayfa ve service worker her
+  ziyarette yenilenir; temel güvenlik başlıkları eklenir.
+- Yeni testler: proje alanı deposu, laboratuvar URL durumu, Türkçe sayı biçimleri, yapılandırma açıklamaları,
+  manifest/ikon/service worker/Vercel tutarlılığı.
+
 ### Hareket (uygulamanın tamamı)
 - Sayfa başlıkları yükselerek gelir, bölümler kaydırınca belirir, düğmeler basınca hafifçe küçülür.
 - Tema değişince yeni tema seçilen düğmeden daire hâlinde yayılır; tema ikonları seçilince döner.

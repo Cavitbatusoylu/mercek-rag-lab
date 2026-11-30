@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Mercek RAG Lab</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#138a97" />
+      <stop offset="1" stop-color="#084650" />
+    </linearGradient>
+    <radialGradient id="glass" cx="0.38" cy="0.34" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.04" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#tile)" />
+  <!-- Lines of source text; the one under the lens is marked as evidence. -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M78 186h62M78 236h44M78 286h62" stroke="#ffffff" stroke-opacity="0.5" stroke-width="24" />
+    <circle cx="290" cy="236" r="101" fill="url(#glass)" stroke="none" />
+    <path d="M236 186h92M236 286h70" stroke="#ffffff" stroke-opacity="0.42" stroke-width="18" />
+    <path d="M238 236h106" stroke="#f3bd57" stroke-width="36" />
+    <circle cx="290" cy="236" r="118" stroke="#ffffff" stroke-width="34" />
+    <path d="M385 331 426 372" stroke="#ffffff" stroke-width="46" />
+  </g>
+</svg>

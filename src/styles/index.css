@@ -480,3 +480,29 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Touch devices. Kept outside the cascade layers on purpose so these rules
+   win over the text-size utilities on form controls. */
+@media (pointer: coarse) {
+  /* iOS Safari zooms the page into any field whose text is under 16px. */
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='button'], [type='submit'], [type='reset'], [type='color'], [type='image']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+html {
+  /* The app draws its own pressed and focus states. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+a,
+button,
+label,
+select,
+summary,
+[role='tab'] {
+  /* No double-tap-to-zoom delay on controls. */
+  touch-action: manipulation;
+}

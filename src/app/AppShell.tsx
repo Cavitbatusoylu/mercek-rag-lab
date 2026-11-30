@@ -125,10 +125,10 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
               Menü
             </Button>
           )}
-          <a href={formatHash(LANDING_PATH)} className="flex items-center gap-2 rounded-sm">
-            <BrandMark className="size-6" />
+          <a href={formatHash(LANDING_PATH)} className="flex min-w-0 items-center gap-2 rounded-sm whitespace-nowrap">
+            <BrandMark className="size-7 shrink-0" />
             <span className="text-base font-semibold">Mercek</span>
-            <span className="text-base text-ink-muted">RAG Lab</span>
+            <span className="hidden text-base text-ink-muted sm:inline">RAG Lab</span>
             <span className="sr-only"> ana sayfası</span>
           </a>
           <div className="ml-auto flex items-center gap-2">

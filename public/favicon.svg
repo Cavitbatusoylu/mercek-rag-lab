@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
-  <style>
-    .ink { stroke: #132427; }
-    .muted { stroke: #4a5c60; }
-    .accent { stroke: #0b6b78; }
-    @media (prefers-color-scheme: dark) {
-      .ink { stroke: #e2ecec; }
-      .muted { stroke: #9db1b4; }
-      .accent { stroke: #5cc6d0; }
-    }
-  </style>
-  <path class="muted" d="M2 7h4.5M2 11h3.5M2 15h4.5" stroke-width="1.6" stroke-linecap="round" />
-  <circle class="ink" cx="14" cy="11" r="6" stroke-width="1.8" />
-  <path class="accent" d="M11 11h6" stroke-width="2.6" stroke-linecap="round" />
-  <path class="ink" d="M18.4 15.4 21.6 18.6" stroke-width="2" stroke-linecap="round" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Simplified logo for 16–32 px tabs: no faint lines inside the lens. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#138a97" />
+      <stop offset="1" stop-color="#084650" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#tile)" />
+  <g stroke-linecap="round" fill="none">
+    <path d="M70 186h70M70 236h52M70 286h70" stroke="#ffffff" stroke-opacity="0.6" stroke-width="30" />
+    <path d="M240 236h100" stroke="#f3bd57" stroke-width="46" />
+    <circle cx="290" cy="236" r="116" stroke="#ffffff" stroke-width="40" />
+    <path d="M385 331 428 374" stroke="#ffffff" stroke-width="54" />
+  </g>
 </svg>

@@ -61,8 +61,15 @@ export function createWorkspaceStore(registries: CoreRegistries) {
 
   function set(patch: Partial<Omit<WorkspaceState, 'persisted' | 'runId'>>, run = false) {
     const next = { ...current(), ...patch };
+    // Nothing worth keeping: drop the entry instead of storing an empty project.
+    // Settings changed before any document was added still count.
+    const empty =
+      next.documents.length === 0 &&
+      next.history.length === 0 &&
+      next.query === '' &&
+      JSON.stringify(next.config) === JSON.stringify(defaults);
     const persisted =
-      next.documents.length === 0 && next.history.length === 0 && next.query === ''
+      empty
         ? removeStorage(STORAGE_KEYS.workspace)
         : writeStorage(
             STORAGE_KEYS.workspace,

@@ -154,7 +154,7 @@ export function LandingPage() {
                       </span>
                       <span className="text-base font-semibold">{stage.title}</span>
                       <span className="text-sm text-ink-muted">{stage.text}</span>
-                      <span className={'mt-auto text-xs font-medium opacity-0 transition-opacity duration-(--mk-duration-base) group-hover:opacity-100 group-focus-visible:opacity-100 ' + hue.text}>
+                      <span className={'mt-auto text-xs font-medium opacity-0 transition-opacity duration-(--mk-duration-base) group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100 ' + hue.text}>
                         Aşamayı aç →
                       </span>
                     </a>

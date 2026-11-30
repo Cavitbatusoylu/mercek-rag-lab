@@ -1,4 +1,5 @@
 import { lazy, Suspense, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { APP_VERSION } from '../../app/version';
 import { naiveLowerCase, turkishLowerCase } from '../../core/text/normalize';
 import { CONCEPTS } from '../../learn/conceptMap';
 import { formatHash } from '../../lib/router/hash';
@@ -10,17 +11,18 @@ const LiveExample = lazy(() => import('./LiveExample').then((m) => ({ default: m
 const CorpusFacts = lazy(() => import('./LiveExample').then((m) => ({ default: m.CorpusFacts })));
 
 const STAGES: readonly { id: string; title: string; text: string; hue: Hue }[] = [
-  { id: 'loading', title: 'Yükleme', hue: 'sky', text: 'Düz metin, Markdown ve CSV okunur; satır, başlık ve tablo satırı konumları çıkarılır.' },
+  { id: 'loading', title: 'Yükleme', hue: 'sky', text: 'Düz metin, Markdown, CSV, web sayfası, Word ve PDF okunur; satır, başlık ve tablo satırı konumları çıkarılır.' },
   { id: 'chunking', title: 'Parçalama', hue: 'accent', text: 'Sabit boyutlu ya da başlık tabanlı parçalar. Kanıtı ikiye bölen parça burada fark edilir.' },
-  { id: 'retrieval', title: 'Getirim', hue: 'iris', text: 'Sıfırdan yazılmış BM25; Türkçe küçük harf, aksan katlama ve ek kırpma seçenekleri.' },
-  { id: 'ranking', title: 'Sıralama', hue: 'honey', text: 'İlk k sonuç seçilir; en iyi skor eşiğin altındaysa “yeterli bilgi yok” denir.' },
-  { id: 'evaluation', title: 'Değerlendirme', hue: 'accent', text: 'Recall@k, MRR, nDCG@k ayrı ayrı; her kanıt için kural tabanlı bir teşhis.' },
+  { id: 'retrieval', title: 'Getirim', hue: 'iris', text: 'Sıfırdan yazılmış BM25, TF-IDF, LSA yoğun vektörleri ve hibrit (RRF) arama; Türkçe analiz seçenekleri.' },
+  { id: 'ranking', title: 'Sıralama', hue: 'honey', text: 'İsteğe bağlı yeniden sıralama, ilk k sonuç; en iyi skor eşiğin altındaysa “yeterli bilgi yok” denir.' },
+  { id: 'generation', title: 'Yanıt üretimi', hue: 'sky', text: 'Cevap, sunulan parçaların cümlelerinden kaynak numarasıyla kurulur; destek yoksa susar.' },
+  { id: 'evaluation', title: 'Değerlendirme', hue: 'accent', text: 'Recall@k, MRR, nDCG@k ayrı ayrı; her kanıt için teşhis, her cevap için kanıt denetimi.' },
 ];
 
 const FEATURES: readonly { title: string; text: string; path: string; cta: string; hue: Hue; icon: ReactNode; wide?: boolean }[] = [
   {
     title: 'Boru hattı',
-    text: 'Bir soruyu aşama aşama izle: parçalar, sorgu terimleri, BM25 skorları ve terim katkıları, eşik kararı, metrikler ve teşhis. Her ayar değişikliği bütün hattı yeniden çalıştırır.',
+    text: 'Bir soruyu aşama aşama izle: parçalar, sorgu terimleri, skorlar ve terim katkıları, yeniden sıralama, eşik kararı, kaynak numaralı cevap, metrikler ve teşhis. Her ayar değişikliği bütün hattı yeniden çalıştırır.',
     path: '/lab/pipeline',
     cta: 'Boru hattını aç',
     hue: 'accent',
@@ -104,7 +106,7 @@ export function LandingPage() {
         </Suspense>
       </Section>
 
-      <Section id="landing-journey" eyebrow="Nasıl çalışır?" hue="iris" title="Bir sorunun beş aşamalık yolculuğu">
+      <Section id="landing-journey" eyebrow="Nasıl çalışır?" hue="iris" title="Bir sorunun altı aşamalık yolculuğu">
         <Reveal>
           <p className="max-w-[62ch] text-lg text-ink-muted">
             Laboratuvar her aşamanın girdisini, çıktısını, kullanılan bileşeni ve ölçülen süreyi
@@ -114,7 +116,7 @@ export function LandingPage() {
         <div className="relative">
           <svg
             aria-hidden="true"
-            className="pointer-events-none absolute top-9 right-[10%] left-[10%] hidden h-2 md:block"
+            className="pointer-events-none absolute top-9 right-[8%] left-[8%] hidden h-2 xl:block"
             preserveAspectRatio="none"
             viewBox="0 0 100 2"
           >
@@ -128,7 +130,7 @@ export function LandingPage() {
             </defs>
             <line x1="0" y1="1" x2="100" y2="1" stroke="url(#journey-line)" strokeWidth="2" vectorEffect="non-scaling-stroke" className="mk-dash" />
           </svg>
-          <ol className="relative grid gap-4 md:grid-cols-5">
+          <ol className="relative grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
             {STAGES.map((stage, index) => {
               const hue = HUES[stage.hue];
               return (
@@ -289,12 +291,12 @@ export function LandingPage() {
           ))}
           <Reveal delay={0.16} className="h-full">
             <div className="h-full space-y-3 rounded-lg border border-line bg-honey-soft p-6">
-              <p className="font-semibold text-honey">v0.1’de olmayanlar</p>
+              <p className="font-semibold text-honey">Bilinçli tercihler</p>
               <ul className="list-disc space-y-1.5 pl-5 text-ink marker:text-honey">
-                <li>Dil modeli ve yanıt üretimi</li>
-                <li>Üretimde kullanılan bir tokenizer</li>
-                <li>Embedding (vektör) ve hibrit arama</li>
-                <li>Hesap, sunucu, analitik</li>
+                <li>Cevaplar uydurulmaz: kaynaktan, kaynak numarasıyla alıntılanır</li>
+                <li>Model indirilmez: vektörler senin belgelerinden öğrenilir</li>
+                <li>Tokenizer’lar eğitim amaçlıdır, üretim tokenizer’ı değildir</li>
+                <li>Hesap, sunucu, analitik yok</li>
               </ul>
             </div>
           </Reveal>
@@ -351,7 +353,7 @@ function Hero() {
         <div className="space-y-8">
           <Reveal y={10}>
             <p className="inline-flex items-center gap-2 rounded-full border border-line bg-raised/80 py-1 pr-3 pl-1 text-xs font-medium shadow-card backdrop-blur">
-              <span className="rounded-full bg-accent px-2 py-0.5 font-semibold text-on-accent">v0.1</span>
+              <span className="rounded-full bg-accent px-2 py-0.5 font-semibold text-on-accent">{APP_VERSION}</span>
               açık kaynak · tamamen tarayıcıda
             </p>
           </Reveal>
@@ -362,8 +364,8 @@ function Hero() {
           </Reveal>
           <p className="max-w-[52ch] text-lg text-ink-muted md:text-xl md:leading-relaxed">
             Mercek, getirme destekli üretim (RAG) sistemlerini parçalarına ayıran, Türkçe odaklı bir
-            eğitim laboratuvarı. Bir sorunun parçalamadan sıralamaya kadar her adımda neye
-            dönüştüğünü gör, ayarları değiştir, sonucun neden değiştiğini öğren.
+            eğitim laboratuvarı. Bir sorunun parçalamadan cevaba kadar her adımda neye dönüştüğünü
+            gör, ayarları değiştir, sonucun neden değiştiğini öğren.
           </p>
           <Reveal delay={0.15} className="flex flex-wrap gap-3">
             <CtaLink href={formatHash('/lab/workspace')} primary>Proje alanını aç</CtaLink>

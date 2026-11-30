@@ -78,7 +78,7 @@ function Details({ node, onSelect }: { node: ConceptNode | null; onSelect: (id: 
         </h2>
         <p className="text-sm text-ink-muted">
           {GROUP_LABEL[node.group]}
-          {node.inLab ? '' : '. Mercek v0.1’de yok.'}
+          {node.inLab ? '' : '. Mercek’te yok.'}
         </p>
       </div>
       <p>{node.definition}</p>
@@ -191,7 +191,7 @@ export function ConceptMapPage() {
                   role="button"
                   tabIndex={0}
                   aria-pressed={isSelected}
-                  aria-label={`${concept.label}${concept.inLab ? '' : ' (bu sürümde yok)'}`}
+                  aria-label={`${concept.label}${concept.inLab ? '' : ' (uygulamada yok)'}`}
                   onClick={() => toggle(concept.id)}
                   onKeyDown={(event) => onKey(event, concept.id)}
                   onFocus={() => setFocused(concept.id)}
@@ -233,7 +233,7 @@ export function ConceptMapPage() {
                   </text>
                   {!concept.inLab && (
                     <text x={concept.x} y={concept.y + 16} textAnchor="middle" className={'text-[12px] ' + (isSelected ? 'fill-on-accent' : 'fill-ink-muted')}>
-                      v0.1’de yok
+                      uygulamada yok
                     </text>
                   )}
                 </g>
@@ -268,9 +268,9 @@ export function ConceptMapPage() {
         </h2>
         <p>
           Oklar verinin yönünü gösterir: bir kavramın çıktısı diğerinin girdisidir. Üst sıra kaynaklar için bir kez yapılan
-          dizinlemedir; orta sıra her soruda çalışır; alt sırada değerlendirme, tokenizer ve dil modeli yer alır. Kesik
-          çerçeve ve kesik çizgi, v0.1’de bulunmayan parçaları (dil modeli ve ona giden bağlantılar) gösterir. Bir kavrama
-          yeniden basmak seçimi kaldırır.
+          dizinlemedir; orta sıra her soruda çalışır; alt sırada değerlendirme, tokenizer ve yanıt üretici yer alır. Her
+          kavram uygulamada çalışır; ayrıntıdaki “Uygulamada” bağlantıları onu gösteren sayfayı açar. Bir kavrama yeniden basmak seçimi
+          kaldırır.
         </p>
       </section>
     </article>

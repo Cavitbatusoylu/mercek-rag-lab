@@ -32,7 +32,8 @@ describe('concept map data', () => {
     }
   });
 
-  it('marks what v0.1 does not contain', () => {
-    expect(CONCEPTS.filter((node) => !node.inLab).map((node) => node.id)).toEqual(['llm']);
+  it('has every concept, the answer generator included, available in the app', () => {
+    expect(CONCEPTS.filter((node) => !node.inLab).map((node) => node.id)).toEqual([]);
+    expect(CONCEPTS.find((node) => node.id === 'generator')?.links.map((link) => link.path)).toContain('/lab/pipeline');
   });
 });

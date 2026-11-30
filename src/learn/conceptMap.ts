@@ -15,7 +15,7 @@ export interface ConceptNode {
   readonly x: number;
   readonly y: number;
   readonly definition: string;
-  /** False for parts of a full RAG system that v0.1 does not contain. */
+  /** False for parts of a full RAG system the app does not contain (drawn dashed). Every current concept is in the lab. */
   readonly inLab: boolean;
   /** Where the concept can be seen or learned in the app. */
   readonly links: readonly { readonly path: string; readonly label: string }[];
@@ -31,7 +31,7 @@ export const GROUP_LABEL: Record<ConceptGroup, string> = {
   indexing: 'Dizinleme (bir kez)',
   query: 'Soru başına',
   evaluation: 'Değerlendirme',
-  model: 'Dil modelinin girdisi',
+  model: 'Modelin girdisi',
   generation: 'Üretim',
 };
 
@@ -40,6 +40,7 @@ const TURKISH = { path: '/lab/turkish', label: 'Türkçe katmanı' };
 const RAG_LESSON = { path: '/learn/what-is-rag', label: 'Ders: RAG nedir?' };
 const TOKEN_LESSON = { path: '/learn/tokens', label: 'Ders: Tokenizer ve token kavramı' };
 const COMPARE = { path: '/lab/compare', label: 'Yan yana deney' };
+const WORKSPACE = { path: '/lab/workspace', label: 'Proje alanı' };
 
 export const CONCEPTS: readonly ConceptNode[] = [
   {
@@ -49,8 +50,9 @@ export const CONCEPTS: readonly ConceptNode[] = [
     x: 90,
     y: 90,
     inLab: true,
-    definition: 'Sistemin bilgi aldığı metin: burada bir düz metin, bir Markdown belgesi ve bir CSV tablosu.',
-    links: [LAB],
+    definition:
+      'Sistemin bilgi aldığı metin. Örnek veride bir düz metin, bir Markdown belgesi ve bir CSV tablosu vardır; proje alanında kendi TXT, Markdown, CSV, HTML, Word ve PDF belgelerini ekleyebilirsin.',
+    links: [LAB, WORKSPACE],
   },
   {
     id: 'loader',
@@ -84,12 +86,13 @@ export const CONCEPTS: readonly ConceptNode[] = [
   },
   {
     id: 'index',
-    label: 'BM25 dizini',
+    label: 'Dizin',
     group: 'indexing',
     x: 890,
     y: 90,
     inLab: true,
-    definition: 'Hangi terimin hangi parçada kaç kez geçtiğini ve ne kadar nadir olduğunu tutar; sorgu geldiğinde skorlar buradan hesaplanır.',
+    definition:
+      'Hangi terimin hangi parçada kaç kez geçtiğini ve ne kadar nadir olduğunu tutar (BM25, TF-IDF); LSA’da her parçanın öğrenilmiş yoğun vektörünü de saklar. Sorgu geldiğinde skorlar buradan hesaplanır.',
     links: [LAB],
   },
   {
@@ -109,7 +112,8 @@ export const CONCEPTS: readonly ConceptNode[] = [
     x: 890,
     y: 300,
     inLab: true,
-    definition: 'Sorunun terimleriyle dizini arar ve skoru 0’dan büyük her parçayı aday olarak döndürür.',
+    definition:
+      'Sorunun terimleriyle ya da vektörüyle dizini arar ve adayları skoruyla döndürür: BM25 ve TF-IDF sözcük eşleşmesine, LSA yoğun vektör benzerliğine dayanır; hibrit getirim ikisini birleştirir.',
     links: [LAB, RAG_LESSON],
   },
   {
@@ -119,7 +123,7 @@ export const CONCEPTS: readonly ConceptNode[] = [
     x: 690,
     y: 300,
     inLab: true,
-    definition: 'Adayları skora göre dizer ve ilk k tanesini sunar.',
+    definition: 'Adayları skora göre dizer ve ilk k tanesini sunar. İsteğe bağlı yeniden sıralama (terim yakınlığı) bu sırayı önce günceller.',
     links: [LAB],
   },
   {
@@ -139,18 +143,19 @@ export const CONCEPTS: readonly ConceptNode[] = [
     x: 290,
     y: 470,
     inLab: true,
-    definition: 'Metni bir dil modelinin işlediği birimlere (token) böler. Laboratuvardaki tokenizer’lar eğitim amaçlı simülasyonlardır; bu sürümde getirimde kullanılmaz.',
+    definition: 'Metni bir dil modelinin işlediği birimlere (token) böler. Laboratuvardaki tokenizer’lar eğitim amaçlı simülasyonlardır; getirim kendi sözcük analizini kullanır.',
     links: [TOKEN_LESSON, TURKISH],
   },
   {
-    id: 'llm',
-    label: 'Dil modeli',
+    id: 'generator',
+    label: 'Yanıt üretici',
     group: 'generation',
     x: 90,
     y: 470,
-    inLab: false,
-    definition: 'Tam bir RAG sisteminde, sunulan parçaları bağlam olarak alıp cevabı yazan model. Mercek v0.1’de dil modeli yoktur ve cevap üretilmez.',
-    links: [RAG_LESSON],
+    inLab: true,
+    definition:
+      'Sunulan parçaları bağlam olarak alıp cevabı yazar. Üretim sistemlerinde bu bir dil modelidir; Mercek’teki üretici cevabı yalnızca sunulan parçalardaki cümlelerden, kaynak numarasıyla kurar ve destek yetersizse “yeterli bilgi yok” der.',
+    links: [LAB, WORKSPACE, RAG_LESSON],
   },
   {
     id: 'evidence',
@@ -193,8 +198,8 @@ export const CONCEPT_EDGES: readonly ConceptEdge[] = [
   { from: 'index', to: 'retrieval', label: 'aranır' },
   { from: 'retrieval', to: 'ranking', label: 'adaylar' },
   { from: 'ranking', to: 'threshold', label: 'en iyi skor' },
-  { from: 'threshold', to: 'llm', label: 'sunulan parçalar' },
-  { from: 'tokenizer', to: 'llm', label: 'girdiyi böler' },
+  { from: 'threshold', to: 'generator', label: 'sunulan parçalar' },
+  { from: 'tokenizer', to: 'generator', label: 'girdiyi böler' },
   { from: 'ranking', to: 'metrics', label: 'sıralama' },
   { from: 'evidence', to: 'metrics', label: 'neyin ilgili olduğu' },
   { from: 'evidence', to: 'diagnosis', label: 'beklenen yer' },

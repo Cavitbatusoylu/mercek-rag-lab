@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { resolveConfig } from '../../core/pipeline/config';
+import { buildPrompt } from '../../core/generators/prompt';
 import { describeChunk, formatScore, formatScorePair } from '../../core/pipeline/format';
-import type { ScoredChunk } from '../../core/types';
 import { writePipelineState } from '../../lab/labState';
 import { getQueryTrace, getQuestion, REGISTRIES } from '../../lab/runs';
 import { formatHash } from '../../lib/router/hash';
@@ -17,28 +17,12 @@ const EXERCISES = ['abstain', 'retrieval-first'] as const;
 const EXAMPLE_QUESTIONS = ['q11', 'q05', 'q29'] as const;
 const EXAMPLE_CONFIG = resolveConfig(REGISTRIES, { chunker: { id: 'structural' }, k: 3 });
 
-/**
- * The prompt a generator would receive. Built for real from the retrieved
- * chunks, but never sent anywhere: v0.1 has no language model.
- */
-export function buildPrompt(question: string, chunks: readonly ScoredChunk[]): string {
-  const context = chunks
-    .map((candidate, index) => `[${index + 1}] ${describeChunk(candidate.chunk)}\n${candidate.chunk.text}`)
-    .join('\n\n');
-  return [
-    'Aşağıdaki kaynak parçalarını kullanarak soruyu cevapla. Cevap parçalarda yoksa “yeterli bilgi yok” de. Kullandığın parçanın numarasını belirt.',
-    '',
-    context,
-    '',
-    `Soru: ${question}`,
-  ].join('\n');
-}
-
 function RagExample() {
   const [questionId, setQuestionId] = useState<string>(EXAMPLE_QUESTIONS[0]);
   const question = getQuestion(questionId)!;
   const trace = getQueryTrace(EXAMPLE_CONFIG, question.question);
   const { presented, abstained, topScore } = trace.ranking.output;
+  const answer = trace.generation.output;
   const pipelineLink = formatHash(
     '/lab/pipeline',
     writePipelineState({ config: EXAMPLE_CONFIG, query: { kind: 'question', questionId }, stage: 'evaluation' }),
@@ -95,7 +79,7 @@ function RagExample() {
           </h3>
           <p className="text-sm text-ink-muted">
             Bulunan parçalar soruyla birlikte bir istem (prompt) hâline getirilir. Aşağıdaki istem gerçekten bu parçalardan
-            kuruldu, ama hiçbir dil modeline gönderilmedi.
+            kuruldu; bir dil modeli kullanılsaydı ona bu metin verilirdi. Mercek istemi hiçbir yere göndermez.
           </p>
           {abstained ? (
             <p className="text-sm">Sunulan parça olmadığı için istem kurulmadı. Bir dil modeli bu durumda bağlamsız kalırdı.</p>
@@ -109,11 +93,29 @@ function RagExample() {
         <li className="space-y-2">
           <h3 className="flex flex-wrap items-center gap-2 font-semibold">
             3. Üretme
-            <span className="rounded-sm border border-dashed border-line-strong px-1.5 py-px text-xs text-ink-muted">v0.1’de yok</span>
+            <ImplementationBadge kind="simulation" />
           </h3>
           <p className="text-sm text-ink-muted">
-            Tam bir RAG sisteminde dil modeli bu istemi okuyup cevabı yazardı. Mercek v0.1’de dil modeli yoktur ve cevap
-            üretilmez. Karşılaştırma için değerlendirme setindeki elle yazılmış referans cevap:{' '}
+            Mercek’in yanıt üreticisi cevabı yalnızca sunulan parçalardaki cümlelerden kurar ve her cümleye kaynak numarası
+            ekler. Bir dil modeli gibi yeni cümle yazmaz; bu yüzden kaynakta olmayan bir şey söyleyemez. Hiçbir cümle soruyu
+            yeterince desteklemiyorsa “yeterli bilgi yok” der.
+          </p>
+          <p
+            className={
+              'rounded-md px-3 py-2 text-sm ' + (answer.abstained ? 'bg-warning-soft text-warning' : 'border border-line bg-raised')
+            }
+          >
+            {answer.abstained ? (
+              <>
+                <strong>Yeterli bilgi yok.</strong>{' '}
+                {answer.reason === 'no-context' ? 'Sunulan parça yok.' : 'Sunulan parçalar soruyu yeterince desteklemiyor.'}
+              </>
+            ) : (
+              answer.text
+            )}
+          </p>
+          <p className="text-sm text-ink-muted">
+            Karşılaştırma için değerlendirme setindeki elle yazılmış referans cevap:{' '}
             <span className="text-ink">{question.answer ?? 'cevap kaynaklarda yok.'}</span>
           </p>
         </li>
@@ -157,15 +159,15 @@ export function WhatIsRagLesson() {
         </ol>
         <p>
           Getirim, sonraki adımların sınırını belirler: doğru parça bulunmazsa en iyi model bile onu kullanamaz. Mercek bu
-          yüzden getirimi parçalarına ayırır. Dil modeli içermez; yükleme, parçalama, arama, sıralama ve
-          değerlendirmenin her adımını gösterir.
+          yüzden yükleme, parçalama, arama, sıralama, cevap üretme ve değerlendirmenin her adımını ayrı ayrı gösterir.
+          Cevabı bir dil modeli yerine, sunulan cümleleri kaynak numarasıyla alıntılayan açıklanabilir bir üretici yazar.
         </p>
       </LessonSection>
 
       <LessonSection id="rag-example" title="Etkileşimli örnek">
         <p className="text-ink-muted">
-          Bir soru seç. İlk adım örnek kaynaklar üzerinde gerçekten çalışır; ikinci adımın çıktısı gerçek parçalardan
-          kurulur; üçüncü adım bu sürümde yoktur.
+          Bir soru seç. Üç adım da örnek kaynaklar üzerinde, şu anda bu tarayıcıda çalışır: getirim parçaları bulur, istem
+          bu parçalardan kurulur, cevap bu parçaların cümlelerinden yazılır.
         </p>
         <RagExample />
       </LessonSection>

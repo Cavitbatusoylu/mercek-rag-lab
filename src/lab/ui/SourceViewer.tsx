@@ -143,7 +143,7 @@ export function SourceViewer({
         role="region"
         aria-label={`${source.title} metni`}
         tabIndex={0}
-        className="max-h-[32rem] overflow-auto rounded-md border border-line bg-raised"
+        className="relative max-h-[32rem] overflow-auto rounded-md border border-line bg-raised"
       >
         <ol className={'py-3 text-sm leading-relaxed ' + (source.type === 'csv' ? 'font-mono text-[0.8125rem]' : '')}>
           {lines.map((line) => (

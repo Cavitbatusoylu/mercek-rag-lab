@@ -41,7 +41,7 @@ export function Burst({ id, className = 'top-1/2 left-6' }: { id: number | strin
 /** A bar that grows from the left to `value` (0–1). */
 export function GrowBar({ value, delay = 0, className = 'bg-accent' }: { value: number; delay?: number; className?: string }) {
   return (
-    <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-sunken">
+    <span aria-hidden="true" className="relative block h-1.5 overflow-hidden rounded-full bg-sunken">
       <m.span
         className={'block h-full origin-left rounded-full ' + className}
         initial={{ scaleX: 0 }}
@@ -64,7 +64,7 @@ export function Collapse({ open, id, children }: { open: boolean; id: string; ch
           animate={{ height: 'auto', opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.28, ease: [...EASE.standard] }}
-          className="overflow-hidden"
+          className="relative overflow-hidden"
         >
           {children}
         </m.div>

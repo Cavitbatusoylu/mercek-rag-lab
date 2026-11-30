@@ -27,7 +27,7 @@ export function LandingShell({ title, Page }: { title: string; Page: ComponentTy
   }, [title]);
 
   return (
-    <div className="min-h-dvh overflow-x-clip bg-canvas text-ink">
+    <div className="relative min-h-dvh overflow-x-clip bg-canvas text-ink">
       <a
         href="#main"
         onClick={(event) => {

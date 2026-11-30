@@ -235,7 +235,7 @@ export function LandingPage() {
             </p>
           </Reveal>
           <Reveal delay={0.1}>
-            <div className="overflow-x-auto rounded-lg border border-line bg-raised shadow-card">
+            <div className="relative overflow-x-auto rounded-lg border border-line bg-raised shadow-card">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Varsayılan JavaScript ve Türkçe küçük harf dönüşümünün karşılaştırması</caption>
                 <thead className="bg-sky-soft text-xs">

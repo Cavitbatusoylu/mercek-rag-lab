@@ -142,7 +142,7 @@ export function RevealEvidenceButton({ span, index, children }: { span: Evidence
 /** Wraps wide tables so they scroll inside their box instead of widening the page. */
 export function TableScroll({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="region" aria-label={label} tabIndex={0} className="overflow-x-auto rounded-md border border-line">
+    <div role="region" aria-label={label} tabIndex={0} className="relative overflow-x-auto rounded-md border border-line">
       {children}
     </div>
   );

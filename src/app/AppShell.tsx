@@ -151,7 +151,7 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
           {navDocked && (
             <aside
               aria-label="Gezinme paneli"
-              className="w-(--mk-nav-width) shrink-0 overflow-y-auto border-r border-line bg-surface"
+              className="relative w-(--mk-nav-width) shrink-0 overflow-y-auto border-r border-line bg-surface"
             >
               <NavPanel currentPath={path} />
             </aside>
@@ -162,7 +162,7 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
             ref={mainRef}
             tabIndex={-1}
             aria-labelledby="page-title"
-            className={'min-w-0 flex-1 outline-none ' + (fill ? 'overflow-hidden' : 'overflow-y-auto')}
+            className={'relative min-w-0 flex-1 outline-none ' + (fill ? 'overflow-hidden' : 'overflow-y-auto')}
           >
             {fill ? (
               <Suspense fallback={<Loading />}>
@@ -192,7 +192,7 @@ export function AppShell({ path, title, Page, Inspector = InspectorPanel, wide =
           {inspectorDocked && (
             <aside
               aria-label={INSPECTOR_TITLE}
-              className="w-(--mk-inspector-width) shrink-0 overflow-y-auto border-l border-line bg-surface"
+              className="relative w-(--mk-inspector-width) shrink-0 overflow-y-auto border-l border-line bg-surface"
             >
               <Suspense fallback={<Loading />}>
                 <Inspector />

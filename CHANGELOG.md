@@ -35,6 +35,9 @@
   çift dokunma gecikmesi yoktur, üst çubukta marka adı 360 px genişlikte iki satıra bölünmez, tanıtım sayfasında
   telefonda da uygulamayı açan bir bağlantı vardır, aşama kartlarındaki “Aşamayı aç” ipucu dokunmatik ekranda
   görünür.
+- Bazı sayfalarda (proje alanı, tokens dersi, Türkçe katmanı, yan yana deney) sayfanın tamamı fazladan kayıyor
+  ve altta boş alan kalıyordu: kaydırılan bölmelerdeki ekran okuyucu metinleri bölmeden taşıp belgeyi uzatıyordu.
+  Kaydırılan ve kırpılan bütün bölmeler artık içeriklerini kendi içinde tutar; bir test bunu korur.
 - Proje alanında belge eklenmeden değiştirilen ayarlar artık sayfa yenilenince kaybolmaz.
 - Vercel yayını için `vercel.json`: derlenmiş dosyalar kalıcı önbelleğe alınır, sayfa ve service worker her
   ziyarette yenilenir; temel güvenlik başlıkları eklenir.

@@ -69,7 +69,7 @@ export function StageRail({ stage, onChange, trace, questionTrace }: StageRailPr
       role="tablist"
       aria-label="Boru hattı aşamaları"
       onKeyDown={onKeyDown}
-      className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-5"
+      className="relative grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-5"
     >
       {LAB_STAGES.map((candidate, index) => {
         const selected = candidate === stage;

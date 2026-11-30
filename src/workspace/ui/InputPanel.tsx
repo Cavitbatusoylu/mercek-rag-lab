@@ -308,7 +308,7 @@ function DocumentRow({ document, store, index }: { document: WorkspaceDocument; 
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: 24, height: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0, borderWidth: 0 }}
       transition={{ ...SPRING, delay: Math.min(index, 6) * 0.05 }}
-      className="mk-lift space-y-1.5 overflow-hidden rounded-md border border-line bg-raised p-2.5 hover:shadow-card"
+      className="mk-lift relative space-y-1.5 overflow-hidden rounded-md border border-line bg-raised p-2.5 hover:shadow-card"
     >
       {editing ? (
         <form

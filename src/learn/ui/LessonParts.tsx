@@ -212,7 +212,7 @@ export function LessonProgressPanel({ lessonId, exerciseIds }: { lessonId: strin
       <p className="text-sm">
         Alıştırmalar: {solved}/{exerciseIds.length} doğru cevaplandı. Ders {progress.completed ? 'tamamlandı olarak işaretli.' : 'henüz tamamlanmadı.'}
       </p>
-      <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-sunken">
+      <span aria-hidden="true" className="relative block h-1.5 overflow-hidden rounded-full bg-sunken">
         <m.span
           className="block h-full origin-left rounded-full bg-success"
           initial={false}

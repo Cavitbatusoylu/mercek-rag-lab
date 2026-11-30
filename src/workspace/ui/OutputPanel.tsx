@@ -119,7 +119,7 @@ function Results({ documents, trace, onSetThreshold, runId }: Required<OutputPan
                 </div>
                 <GrowBar value={candidate.score / best} delay={0.25 + index * 0.07} className={index === 0 ? 'bg-accent' : 'bg-iris'} />
                 <p className="text-xs text-ink-muted">{describeChunk(candidate.chunk)}</p>
-                <p className="max-h-48 overflow-y-auto text-sm whitespace-pre-wrap">
+                <p className="relative max-h-48 overflow-y-auto text-sm whitespace-pre-wrap">
                   <HighlightTerms text={candidate.chunk.text} terms={terms} options={options} />
                 </p>
                 {candidate.breakdown && candidate.breakdown.length > 0 && (
@@ -140,7 +140,7 @@ function Results({ documents, trace, onSetThreshold, runId }: Required<OutputPan
             <p className="text-xs text-ink-muted">
               Bir dil modeline gidecek istem. Gerçekten sunulan parçalardan kurulur; Mercek bunu hiçbir yere göndermez.
             </p>
-            <pre tabIndex={0} aria-label="Dil modeline gidecek istem" className="max-h-72 overflow-auto rounded-md bg-sunken p-3 font-mono text-xs whitespace-pre-wrap">
+            <pre tabIndex={0} aria-label="Dil modeline gidecek istem" className="relative max-h-72 overflow-auto rounded-md bg-sunken p-3 font-mono text-xs whitespace-pre-wrap">
               {prompt}
             </pre>
             <CopyTextButton text={prompt} />

@@ -100,7 +100,7 @@ function RagExample() {
           {abstained ? (
             <p className="text-sm">Sunulan parça olmadığı için istem kurulmadı. Bir dil modeli bu durumda bağlamsız kalırdı.</p>
           ) : (
-            <pre tabIndex={0} aria-label="Dil modeline gidecek istem" className="max-h-72 overflow-auto rounded-md bg-sunken p-3 font-mono text-xs whitespace-pre-wrap">
+            <pre tabIndex={0} aria-label="Dil modeline gidecek istem" className="relative max-h-72 overflow-auto rounded-md bg-sunken p-3 font-mono text-xs whitespace-pre-wrap">
               {buildPrompt(question.question, presented)}
             </pre>
           )}

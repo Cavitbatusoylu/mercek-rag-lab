@@ -54,7 +54,7 @@ export function WorkspacePage() {
   }, [state.query, wide]);
 
   const column = (id: Tab, extra: string) =>
-    'min-h-0 overflow-y-auto ' + extra + (wide ? '' : tab === id ? ' mk-panel-in' : ' hidden');
+    'relative min-h-0 overflow-y-auto ' + extra + (wide ? '' : tab === id ? ' mk-panel-in' : ' hidden');
 
   return (
     <div className="flex h-full flex-col">
@@ -178,7 +178,7 @@ function SourceDialog({ sources }: { sources: ReturnType<typeof toSource>[] }) {
               <CloseIcon />
             </Dialog.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="relative min-h-0 flex-1 overflow-y-auto p-4">
             <SourceViewer sources={sources} showHeading={false} />
           </div>
         </Dialog.Content>

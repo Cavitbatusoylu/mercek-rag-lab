@@ -154,7 +154,7 @@ export function ConceptMapPage() {
           role="region"
           aria-label="Kavram haritası çizimi; yatay kaydırılabilir"
           tabIndex={-1}
-          className="overflow-x-auto rounded-lg border border-line bg-canvas"
+          className="relative overflow-x-auto rounded-lg border border-line bg-canvas"
         >
           <svg viewBox="0 0 1000 640" className="block w-full min-w-[40rem]" role="group" aria-label="Kavramlar">
             <defs>

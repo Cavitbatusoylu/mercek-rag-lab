@@ -1,11 +1,12 @@
+import { buildPrompt } from '../core/generators/prompt';
 import type { PipelineConfig } from '../core/pipeline/config';
 import { describeChunk, formatScore } from '../core/pipeline/format';
-import { prepareCorpus, runQuery, type PreparedCorpus } from '../core/pipeline/pipeline';
+import { analyzerOptions, prepareCorpus, runQuery, type PreparedCorpus } from '../core/pipeline/pipeline';
 import type { QueryTrace } from '../core/pipeline/trace';
 import { idf } from '../core/retrievers/bm25';
+import { indexedText } from '../core/retrievers/vectors';
 import type { CoreRegistries } from '../core/registry';
-import type { AnalyzerOptions } from '../core/text/analyze';
-import type { CasingMode } from '../core/text/normalize';
+import { analyze } from '../core/text/analyze';
 import type { ScoredChunk } from '../core/types';
 import { configKey } from '../lab/configCodec';
 import { describeConfig } from '../lab/describe';
@@ -31,15 +32,7 @@ export function getWorkspaceCorpus(
   return corpus;
 }
 
-/** The analysis the retriever applies, read from its resolved parameters. */
-export function analyzerOptions(config: PipelineConfig): AnalyzerOptions {
-  const p = config.retriever.params;
-  return {
-    casing: (typeof p.casing === 'string' ? p.casing : 'turkish') as CasingMode,
-    foldDiacritics: p.foldDiacritics === true,
-    stemming: p.stemming === true,
-  };
-}
+export { analyzerOptions };
 
 export function runWorkspaceQuery(corpus: PreparedCorpus, query: string): QueryTrace | null {
   return query.trim() ? runQuery(corpus, query) : null;
@@ -47,39 +40,38 @@ export function runWorkspaceQuery(corpus: PreparedCorpus, query: string): QueryT
 
 export interface QueryTermStat {
   readonly term: string;
-  /** Chunks that contain the term. Every such chunk scores above 0, so it is a candidate. */
+  /** Chunks whose indexed text contains the term after analysis. */
   readonly documentFrequency: number;
-  /** BM25 idf of the term; null when no chunk contains it. */
+  /** idf of the term with the BM25 formula; null when no chunk contains it. */
   readonly idf: number | null;
 }
 
+const termSets = new WeakMap<readonly unknown[], { key: string; sets: Set<string>[] }>();
+
 /**
- * Per query term: in how many chunks it occurs and its idf. Exact, because
- * a chunk that contains any query term always has a positive BM25 score and
- * therefore appears in the candidate list with its term breakdown.
+ * Per query term: in how many chunks it occurs and its idf. Counted from
+ * the chunks themselves with the retriever's analysis, so it is exact for
+ * every retriever (dense ones included).
  */
 export function queryTermStats(trace: QueryTrace): QueryTermStat[] {
   const terms = trace.retrieval.output.queryTerms ?? [];
-  const total = trace.corpus.indexing.output.indexedChunks;
+  const chunks = trace.corpus.chunking.output.chunks;
+  const options = analyzerOptions(trace.config);
+  const key = JSON.stringify(options);
+  let cached = termSets.get(chunks);
+  if (!cached || cached.key !== key) {
+    cached = { key, sets: chunks.map((chunk) => new Set(analyze(indexedText(chunk), options).map((t) => t.term))) };
+    termSets.set(chunks, cached);
+  }
+  const { sets } = cached;
   return terms.map((term) => {
-    const df = trace.retrieval.output.candidates.filter((candidate) => candidate.breakdown?.some((part) => part.term === term)).length;
-    return { term, documentFrequency: df, idf: df === 0 ? null : idf(total, df) };
+    const df = sets.filter((set) => set.has(term)).length;
+    return { term, documentFrequency: df, idf: df === 0 ? null : idf(chunks.length, df) };
   });
 }
 
-/** The prompt a generator would receive. Built from the presented chunks; never sent anywhere. */
-export function buildWorkspacePrompt(question: string, chunks: readonly ScoredChunk[]): string {
-  const context = chunks
-    .map((candidate, index) => `[${index + 1}] ${describeChunk(candidate.chunk)}\n${candidate.chunk.text}`)
-    .join('\n\n');
-  return [
-    'Aşağıdaki kaynak parçalarını kullanarak soruyu cevapla. Cevap parçalarda yoksa “yeterli bilgi yok” de. Kullandığın parçanın numarasını belirt.',
-    '',
-    context,
-    '',
-    `Soru: ${question}`,
-  ].join('\n');
-}
+/** The prompt a language-model generator would receive. Built from the presented chunks; never sent anywhere. */
+export const buildWorkspacePrompt = (question: string, chunks: readonly ScoredChunk[]): string => buildPrompt(question, chunks);
 
 export interface WorkspaceExport {
   readonly tool: 'Mercek RAG Lab';
@@ -91,9 +83,17 @@ export interface WorkspaceExport {
   readonly index: { chunks: number; vocabularySize: number | null; averageTerms: number | null };
   readonly queryTerms: readonly QueryTermStat[];
   readonly decision: { abstained: boolean; topScore: number | null; minScore: number; k: number };
+  readonly answer: {
+    abstained: boolean;
+    text: string;
+    generator: string;
+    sentences: readonly { citation: number; source: string; text: string; range: { start: number; end: number }; support: number }[];
+  };
   readonly presented: readonly {
     rank: number;
     score: number;
+    /** Score and rank before reranking, when a reranker changed them. */
+    retrieval: { score: number; rank: number } | null;
     chunkId: string;
     source: string;
     location: string;
@@ -128,9 +128,22 @@ export function buildExport(documents: readonly WorkspaceDocument[], trace: Quer
     },
     queryTerms: queryTermStats(trace),
     decision: { abstained, topScore, minScore: trace.config.minScore, k: trace.config.k },
+    answer: {
+      abstained: trace.generation.output.abstained,
+      text: trace.generation.output.text,
+      generator: trace.generation.component?.label ?? trace.config.generator.id,
+      sentences: trace.generation.output.sentences.map((sentence) => ({
+        citation: sentence.citation,
+        source: sentence.sourceTitle,
+        text: sentence.text,
+        range: { start: sentence.range.start, end: sentence.range.end },
+        support: sentence.score,
+      })),
+    },
     presented: presented.map((candidate) => ({
       rank: candidate.rank,
       score: candidate.score,
+      retrieval: candidate.rerank ? { score: candidate.rerank.retrievalScore, rank: candidate.rerank.retrievalRank } : null,
       chunkId: candidate.chunk.id,
       source: candidate.chunk.metadata.sourceTitle,
       location: describeChunk(candidate.chunk),
@@ -153,6 +166,8 @@ export function exportMarkdown(registries: CoreRegistries, data: WorkspaceExport
     `- Oluşturulma: ${data.createdAt}`,
     `- Parçalama: ${config.chunker.label} (${config.chunker.params.map((p) => `${p.label}: ${p.value}`).join(', ')})`,
     `- Getirim: ${config.retriever.label} (${config.retriever.params.map((p) => `${p.label}: ${p.value}`).join(', ')})`,
+    `- Yeniden sıralama: ${config.reranker.label}${config.reranker.params.length ? ` (${config.reranker.params.map((p) => `${p.label}: ${p.value}`).join(', ')})` : ''}`,
+    `- Yanıt üretimi: ${config.generator.label} (${config.generator.params.map((p) => `${p.label}: ${p.value}`).join(', ')})`,
     `- Sunum: ${config.settings.map((p) => `${p.label}: ${p.value}`).join(', ')}`,
     '',
     '## Belgeler',
@@ -173,7 +188,18 @@ export function exportMarkdown(registries: CoreRegistries, data: WorkspaceExport
       ? `Yeterli bilgi yok: en iyi skor ${data.decision.topScore === null ? 'yok' : formatScore(data.decision.topScore)}, eşik ${formatScore(data.decision.minScore)}.`
       : `${data.presented.length} parça sunuldu (k = ${data.decision.k}, eşik ${formatScore(data.decision.minScore)}).`,
     '',
+    '## Cevap',
+    '',
+    data.answer.text,
+    '',
   ];
+  if (data.answer.sentences.length > 0) {
+    lines.push('| Kaynak no | Belge | Cümle | Destek |', '| ---: | --- | --- | ---: |');
+    for (const sentence of data.answer.sentences) {
+      lines.push(`| ${sentence.citation} | ${cell(sentence.source)} | ${cell(sentence.text)} | ${formatScore(sentence.support)} |`);
+    }
+    lines.push('');
+  }
   if (data.presented.length > 0) {
     lines.push('## Sunulan parçalar', '');
     for (const item of data.presented) {

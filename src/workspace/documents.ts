@@ -28,14 +28,16 @@ export interface Normalisation {
 }
 
 export const LIMITS = {
-  /** Per file, in bytes as reported by the browser. */
+  /** Per text file (TXT, Markdown, CSV, HTML), in bytes as reported by the browser. */
   maxFileBytes: 1_000_000,
+  /** Per Word or PDF file; only the extracted text is kept and counts toward maxTotalChars. */
+  maxBinaryBytes: 15_000_000,
   maxDocuments: 20,
   /** All documents together, in characters of canonical text. */
   maxTotalChars: 2_000_000,
 } as const;
 
-export const ACCEPTED_EXTENSIONS = ['.txt', '.md', '.markdown', '.csv'] as const;
+export { ACCEPTED_EXTENSIONS } from './importers';
 
 export const TYPE_LABEL: Record<SourceType, string> = { text: 'Düz metin', markdown: 'Markdown', csv: 'CSV' };
 

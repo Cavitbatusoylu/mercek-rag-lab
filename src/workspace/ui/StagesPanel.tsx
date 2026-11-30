@@ -7,6 +7,7 @@ import type { SourceDocument } from '../../core/types';
 import { formatDecimal, formatDuration, formatInteger } from '../../lab/format';
 import { StageTitleShown, Stat, StatList, TableScroll, TD, TH } from '../../lab/ui/parts';
 import { ChunkingView } from '../../lab/ui/stages/ChunkingView';
+import { GenerationView } from '../../lab/ui/stages/GenerationView';
 import { LoadingView } from '../../lab/ui/stages/LoadingView';
 import { RankingView } from '../../lab/ui/stages/RankingView';
 import { RetrievalView } from '../../lab/ui/stages/RetrievalView';
@@ -140,8 +141,8 @@ export function StagesPanel({ documents, sources, corpus, trace, runId }: Stages
           </p>
           <p className="text-sm text-ink-muted">
             Her parça sözcüklere ayrılır ve ayarlardaki analizden geçer (küçük harf, isteğe bağlı aksan katlama ve ek kırpma).
-            Ortaya çıkan terimlerin her parçada kaç kez geçtiği ve kaç parçada geçtiği bir kez sayılıp dizine yazılır. Sorgular
-            bu dizinde aranır; belgeler her soruda yeniden okunmaz.
+            Ortaya çıkan terimler bir kez sayılıp dizine yazılır; vektör tabanlı getiricilerde her parçanın vektörü de bu
+            adımda hesaplanır. Sorgular bu dizinde aranır; belgeler her soruda yeniden okunmaz.
           </p>
           {stats && (
             <StatList>
@@ -181,15 +182,13 @@ export function StagesPanel({ documents, sources, corpus, trace, runId }: Stages
     {
       id: 'generation',
       title: 'Yanıt üretimi',
-      summary: 'v0.1’de yok',
-      durationMs: null,
-      body: (
-        <p className="text-sm text-ink-muted">
-          Tam bir RAG sisteminde sunulan parçalar soruyla birlikte bir isteme yerleştirilir ve bir dil modeli cevabı yazar.
-          Mercek v0.1’de dil modeli yoktur: istem gerçekten bu parçalardan kurulur ve sağdaki çıktılar sütununda gösterilir,
-          ama hiçbir yere gönderilmez.
-        </p>
-      ),
+      summary: trace
+        ? trace.generation.output.abstained
+          ? 'Yeterli bilgi yok'
+          : `${formatInteger(trace.generation.output.sentences.length)} cümlelik cevap`
+        : waiting,
+      durationMs: trace?.generation.durationMs ?? null,
+      body: trace ? <GenerationView trace={trace} questionTrace={null} /> : <Waiting />,
     },
   ];
 
@@ -367,9 +366,9 @@ function QueryTerms({ trace }: { trace: QueryTrace }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-muted">
-        Soru, parçalarla aynı analizden geçer. Her terimin kaç parçada geçtiği ve BM25 idf değeri aşağıda. idf, terim ne kadar
-        az parçada geçiyorsa o kadar yüksektir: nadir terim, eşleştiği parçaya daha çok puan kazandırır. Hiçbir parçada
-        geçmeyen terim skora katkı yapmaz.
+        Soru, parçalarla aynı analizden geçer. Her terimin kaç parçada geçtiği ve idf değeri (BM25 formülüyle) aşağıda. idf,
+        terim ne kadar az parçada geçiyorsa o kadar yüksektir: nadir terim, eşleştiği parçaya daha çok puan kazandırır.
+        Hiçbir parçada geçmeyen terim sözcük tabanlı skora katkı yapmaz.
       </p>
       <p className="text-sm">“{trace.query}”</p>
       {terms.length === 0 ? (

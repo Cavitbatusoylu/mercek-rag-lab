@@ -5,7 +5,7 @@ import type { QueryTrace } from '../../core/pipeline/trace';
 import { downloadText } from '../../lab/download';
 import { formatInteger } from '../../lab/format';
 import { REGISTRIES } from '../../lab/runs';
-import { RevealChunkButton } from '../../lab/ui/parts';
+import { RevealChunkButton, useRevealRange } from '../../lab/ui/parts';
 import { Button } from '../../ui/Button';
 import { ImplementationBadge } from '../../ui/ImplementationBadge';
 import type { WorkspaceDocument } from '../documents';
@@ -27,7 +27,7 @@ interface OutputPanelProps {
 export function OutputPanel({ documents, trace, onSetThreshold, runId }: OutputPanelProps) {
   return (
     <div className="space-y-7 p-4 md:p-5">
-      <ColumnHeading step={3} title="Çıktılar" lead="Sistemin sunduğu parçalar, dil modeline gidecek istem ve dışa aktarma." />
+      <ColumnHeading step={3} title="Çıktılar" lead="Kaynak numaralı cevap, sistemin sunduğu parçalar, dil modeline gidecek istem ve dışa aktarma." />
       {documents.length === 0 ? (
         <p className="text-sm text-ink-muted">Belge eklediğinde ve bir soru çalıştırdığında sonuçlar burada görünür.</p>
       ) : !trace ? (
@@ -46,6 +46,11 @@ function Results({ documents, trace, onSetThreshold, runId }: Required<OutputPan
   const options = analyzerOptions(trace.config);
   const prompt = presented.length > 0 ? buildWorkspacePrompt(trace.query, presented) : null;
   const [topText, thresholdText] = formatScorePair(topScore ?? 0, minScore);
+  const answer = trace.generation.output;
+  const reveal = useRevealRange();
+  // A threshold just below the best score, on the retriever's own step (0.1 for BM25, 0.01 for cosine scores).
+  const step = REGISTRIES.retrievers.get(trace.config.retriever.id)?.scoreScale?.step ?? 0.1;
+  const lowered = topScore === null ? 0 : Number((Math.floor(topScore / step) * step).toFixed(2));
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
   // A new run or new settings (a new result) replays the entrance animations.
   const replay = `${runId}|${trace.query}|${configKey(trace.config)}`;
@@ -92,16 +97,57 @@ function Results({ documents, trace, onSetThreshold, runId }: Required<OutputPan
               Eşik sabit bir skordur; küçük belge setlerinde skorlar da küçük olur. Eşiği düşürebilir ya da soruyu belgelerdeki
               sözcüklerle yeniden yazabilirsin.
             </p>
-            <Button size="sm" onClick={() => onSetThreshold(Math.floor(topScore * 10) / 10)}>
-              Eşiği {formatScore(Math.floor(topScore * 10) / 10)} yap ve yeniden dene
+            <Button size="sm" onClick={() => onSetThreshold(lowered)}>
+              Eşiği {formatScore(lowered)} yap ve yeniden dene
             </Button>
           </div>
         )}
       </Section>
 
+      <Section title="Cevap" action={trace.generation.component && <ImplementationBadge kind={trace.generation.component.implementation} />}>
+        <m.div
+          key={`answer|${replay}`}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...SPRING, delay: 0.1 }}
+          className={'space-y-2 rounded-md border p-3 ' + (answer.abstained ? 'border-warning bg-warning-soft' : 'border-line bg-raised shadow-card')}
+        >
+          {answer.abstained ? (
+            <p className="text-sm">
+              <strong>Yeterli bilgi yok.</strong>{' '}
+              {answer.reason === 'no-context'
+                ? 'Sunulan parça olmadığı için cevap kurulmadı.'
+                : 'Sunulan parçaların hiçbir cümlesi soruyu yeterince desteklemedi.'}
+            </p>
+          ) : (
+            <>
+              <p className="text-sm leading-relaxed">{answer.text}</p>
+              <ul className="space-y-1 text-xs text-ink-muted">
+                {answer.sentences.map((sentence) => (
+                  <li key={`${sentence.chunkId}-${sentence.range.start}`} className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-semibold text-ink tabular-nums">[{sentence.citation}]</span>
+                    <span>{sentence.sourceTitle}</span>
+                    <button
+                      type="button"
+                      onClick={() => reveal(sentence.sourceId, sentence.range, `Cevaptaki [${sentence.citation}] cümlesi`)}
+                      className="rounded-sm text-accent underline underline-offset-2"
+                    >
+                      Kaynakta göster
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </m.div>
+        <p className="text-xs text-ink-muted">
+          Cevap yalnızca sunulan parçalardaki cümlelerden kurulur; [n], n. sıradaki sunulan parçayı gösterir.
+        </p>
+      </Section>
+
       {presented.length > 0 && (
         <Section title={`Sunulan parçalar (${presented.length})`}>
-          <p className="text-xs text-ink-muted">Vurgulu sözcükler, BM25’in bu parçada eşleştirdiği sorgu terimleridir.</p>
+          <p className="text-xs text-ink-muted">Vurgulu sözcükler, sorgu terimlerinin bu parçada geçtiği yerlerdir.</p>
           <ol className="space-y-3">
             {presented.map((candidate, index) => (
               <m.li
@@ -126,6 +172,19 @@ function Results({ documents, trace, onSetThreshold, runId }: Required<OutputPan
                   <p className="text-xs text-ink-muted">
                     Katkılar:{' '}
                     {candidate.breakdown.map((part) => `${part.term} ${formatScore(part.contribution)}`).join(' · ')}
+                  </p>
+                )}
+                {candidate.fusion && (
+                  <p className="text-xs text-ink-muted">
+                    Birleştirme:{' '}
+                    {candidate.fusion
+                      .map((part) => `${part.retriever} ${part.rank === null ? 'listede yok' : `${part.rank}. sıra`}`)
+                      .join(' · ')}
+                  </p>
+                )}
+                {candidate.rerank && candidate.rerank.factor !== 1 && (
+                  <p className="text-xs text-ink-muted">
+                    Yeniden sıralama: getirimde {candidate.rerank.retrievalRank}. sıradaydı, skor × {formatScore(candidate.rerank.factor)}.
                   </p>
                 )}
               </m.li>

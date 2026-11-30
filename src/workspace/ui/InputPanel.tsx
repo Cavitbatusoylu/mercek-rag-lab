@@ -5,16 +5,9 @@ import { SOURCES } from '../../data/sources';
 import { formatInteger } from '../../lab/format';
 import { ConfigForm } from '../../lab/ui/ConfigForm';
 import { Button } from '../../ui/Button';
-import {
-  ACCEPTED_EXTENSIONS,
-  createDocument,
-  detectType,
-  titleFromText,
-  LIMITS,
-  TYPE_LABEL,
-  type WorkspaceDocument,
-} from '../documents';
-import type { WorkspaceState, WorkspaceStore } from '../store';
+import { createDocument, titleFromText, LIMITS, type WorkspaceDocument } from '../documents';
+import { ACCEPTED_EXTENSIONS, detectFormat, FORMAT_LABEL, htmlToMarkdown, importFile, isBinaryFormat } from '../importers';
+import { workspaceMinScore, type WorkspaceState, type WorkspaceStore } from '../store';
 import { Flash, SPRING } from './motion';
 import { ColumnHeading, Section } from './parts';
 
@@ -33,6 +26,7 @@ export function InputPanel({ store, state }: { store: WorkspaceStore; state: Wor
     setNoticeBatch((n) => n + 1);
   };
   const [dragging, setDragging] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const ids = useId();
 
@@ -40,26 +34,29 @@ export function InputPanel({ store, state }: { store: WorkspaceStore; state: Wor
     const added: WorkspaceDocument[] = [];
     const messages: Notice[] = [];
     for (const file of files) {
-      const type = detectType(file.name);
-      if (!type) {
+      const format = detectFormat(file.name);
+      if (!format) {
         messages.push({ tone: 'error', text: `${file.name}: desteklenmeyen biçim. Kabul edilenler: ${ACCEPTED_EXTENSIONS.join(', ')}.` });
         continue;
       }
-      if (file.size > LIMITS.maxFileBytes) {
-        messages.push({ tone: 'error', text: `${file.name}: dosya 1 MB sınırından büyük.` });
+      const binary = isBinaryFormat(format);
+      if (file.size > (binary ? LIMITS.maxBinaryBytes : LIMITS.maxFileBytes)) {
+        messages.push({ tone: 'error', text: `${file.name}: dosya ${binary ? '15' : '1'} MB sınırından büyük.` });
         continue;
       }
-      let raw: string;
-      try {
-        raw = await file.text();
-      } catch {
-        messages.push({ tone: 'error', text: `${file.name}: dosya okunamadı.` });
+      setBusy(`${file.name} okunuyor (${FORMAT_LABEL[format]})…`);
+      const imported = await importFile(file, format);
+      if (!imported.ok) {
+        messages.push({ tone: 'error', text: `${file.name}: ${imported.reason}` });
         continue;
       }
-      const result = createDocument({ raw, type, fileName: file.name }, [...store.get().documents, ...added]);
-      if (result.ok) added.push(result.document);
-      else messages.push({ tone: 'error', text: `${file.name}: ${result.reason}` });
+      const result = createDocument({ raw: imported.raw, type: imported.type, fileName: file.name }, [...store.get().documents, ...added]);
+      if (result.ok) {
+        added.push(result.document);
+        if (format !== imported.type) messages.push({ tone: 'info', text: `${file.name}: ${FORMAT_LABEL[format]} metne çevrildi; başlıklar bölüm oldu.` });
+      } else messages.push({ tone: 'error', text: `${file.name}: ${result.reason}` });
     }
+    setBusy(null);
     if (added.length > 0) {
       store.addDocuments(added);
       messages.unshift({ tone: 'info', text: `${added.length} belge eklendi.` });
@@ -125,7 +122,14 @@ export function InputPanel({ store, state }: { store: WorkspaceStore; state: Wor
           </m.svg>
           <p className="text-sm font-medium">{dragging ? 'Bırak, ekleyelim' : 'Dosya yükle'}</p>
           <p className="text-sm">Dosyaları buraya bırak ya da seç</p>
-          <p className="text-xs text-ink-muted">.txt, .md, .csv · dosya başına en fazla 1 MB · en fazla {LIMITS.maxDocuments} belge</p>
+          <p className="text-xs text-ink-muted">
+            .txt, .md, .csv, .html, .docx, .pdf · metin dosyası başına 1 MB, Word/PDF başına 15 MB · en fazla {LIMITS.maxDocuments} belge
+          </p>
+          {busy && (
+            <p role="status" className="text-xs text-accent">
+              {busy}
+            </p>
+          )}
           <input
             ref={fileInput}
             id={`${ids}-file`}
@@ -195,7 +199,13 @@ export function InputPanel({ store, state }: { store: WorkspaceStore; state: Wor
             Parçalama, getirim ve eşikler
           </summary>
           <div className="border-t border-line p-3">
-            <ConfigForm config={state.config} defaults={store.defaults} idPrefix="workspace" onChange={(config) => store.setConfig(config)} />
+            <ConfigForm
+              config={state.config}
+              defaults={store.defaults}
+              idPrefix="workspace"
+              minScoreFor={workspaceMinScore}
+              onChange={(config) => store.setConfig(config)}
+            />
           </div>
         </details>
       </Section>
@@ -221,9 +231,12 @@ export function InputPanel({ store, state }: { store: WorkspaceStore; state: Wor
   );
 }
 
+type PasteFormat = SourceType | 'html';
+const PASTE_FORMATS: readonly PasteFormat[] = ['text', 'markdown', 'csv', 'html'];
+
 function PasteForm({ store, onNotice }: { store: WorkspaceStore; onNotice: (notice: Notice) => void }) {
   const [title, setTitle] = useState('');
-  const [type, setType] = useState<SourceType>('text');
+  const [type, setType] = useState<PasteFormat>('text');
   const [text, setText] = useState('');
   const ids = useId();
 
@@ -232,7 +245,11 @@ function PasteForm({ store, onNotice }: { store: WorkspaceStore; onNotice: (noti
       aria-labelledby={`${ids}-heading`}
       onSubmit={(event) => {
         event.preventDefault();
-        const result = createDocument({ raw: text, type, title: title.trim() || titleFromText(text) }, store.get().documents);
+        const raw = type === 'html' ? htmlToMarkdown(text) : text;
+        const result = createDocument(
+          { raw, type: type === 'html' ? 'markdown' : type, title: title.trim() || titleFromText(raw) },
+          store.get().documents,
+        );
         if (!result.ok) {
           onNotice({ tone: 'error', text: result.reason });
           return;
@@ -278,17 +295,18 @@ function PasteForm({ store, onNotice }: { store: WorkspaceStore; onNotice: (noti
           <label htmlFor={`${ids}-type`} className="block text-xs text-ink-muted">
             Biçim
           </label>
-          <select id={`${ids}-type`} value={type} onChange={(e) => setType(e.currentTarget.value as SourceType)} className={FIELD}>
-            {(Object.keys(TYPE_LABEL) as SourceType[]).map((value) => (
+          <select id={`${ids}-type`} value={type} onChange={(e) => setType(e.currentTarget.value as PasteFormat)} className={FIELD}>
+            {PASTE_FORMATS.map((value) => (
               <option key={value} value={value}>
-                {TYPE_LABEL[value]}
+                {FORMAT_LABEL[value]}
               </option>
             ))}
           </select>
         </div>
       </div>
       <p className="text-xs text-ink-muted">
-        Markdown seçersen # başlıkları bölüm olur; CSV seçersen ilk satır sütun adlarıdır.
+        Markdown seçersen # başlıkları bölüm olur; CSV seçersen ilk satır sütun adlarıdır. Web sayfası seçersen yapıştırdığın
+        HTML kaynağı metne çevrilir (başlıklar bölüm olur, betikler ve stiller atılır).
       </p>
       <Button type="submit" size="sm" variant="primary">
         Belge olarak ekle
@@ -331,7 +349,7 @@ function DocumentRow({ document, store, index }: { document: WorkspaceDocument; 
         <p className="text-sm font-medium break-words">{document.title}</p>
       )}
       <p className="text-xs text-ink-muted">
-        {TYPE_LABEL[document.type]} · {formatInteger(document.text.length)} karakter · <span className="font-mono">{document.fileName}</span>
+        {FORMAT_LABEL[detectFormat(document.fileName) ?? document.type]} · {formatInteger(document.text.length)} karakter · <span className="font-mono">{document.fileName}</span>
       </p>
       <div className="flex gap-3 text-xs">
         {!editing && (

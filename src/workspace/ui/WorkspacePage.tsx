@@ -63,7 +63,7 @@ export function WorkspacePage() {
           Proje alanı
         </h1>
         <p className="text-sm text-ink-muted">
-          Kendi belgelerinle küçük bir RAG projesi kur ve her aşamada ne olduğunu gör. Dil modeli yok; getirme gerçek.
+          Kendi belgelerinle küçük bir RAG projesi kur ve her aşamada ne olduğunu gör. Getirim gerçek; cevap, bulunan parçalardan kaynak numarasıyla alıntılanır.
         </p>
       </div>
 

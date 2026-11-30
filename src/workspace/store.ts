@@ -28,8 +28,16 @@ export interface WorkspaceState {
 
 const HISTORY_SIZE = 8;
 
-/** Default “yeterli bilgi yok” threshold in the workspace. */
+/** Default “yeterli bilgi yok” threshold in the workspace (BM25). */
 export const WORKSPACE_MIN_SCORE = 1;
+
+/**
+ * Threshold after switching retriever in the workspace. Only BM25's
+ * open-ended scores depend on corpus size; the others use their own default.
+ */
+export function workspaceMinScore(retrieverId: string): number | undefined {
+  return retrieverId === 'bm25' ? WORKSPACE_MIN_SCORE : undefined;
+}
 
 export function createWorkspaceStore(registries: CoreRegistries) {
   // Small personal projects give lower BM25 scores than the bundled sample

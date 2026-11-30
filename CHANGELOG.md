@@ -3,6 +3,27 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini, sürüm numaraları
 [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarını izler.
 
+## v1.1.0 (2026-12-01)
+
+Açıklamalar sadeleşti ve etkileşimli hâle geldi.
+
+### Öğrenme
+- Boru hattının her aşamasında yeni **“Basitçe anlat”** kartı: günlük hayattan bir benzetme, aşamanın
+  neden önemli olduğu ve sayfada hemen denenebilecek küçük deneyler. Kart katlanabilir; tercih bu
+  tarayıcıda hatırlanır. Proje alanında yalnızca açıklama gösterilir.
+- **RAG nedir?** dersi açık kitap / kapalı kitap benzetmesiyle yeniden yazıldı; etkileşimli örnek
+  artık adım adım açılır (“Sonraki adım”, “Hepsini göster”, “Baştan izle”).
+- **Tokenizer** dersi Lego benzetmesi, üç yöntemi yan yana gösteren kartlar ve tıklanabilir örnek
+  sözcüklerle güncellendi. “Doğurganlık” yerine **token/sözcük oranı** kullanılıyor (Türkçe katmanı
+  sayfasında da).
+- **Kavram haritasında** “Akışı adım adım izle” turu: veri belgeden değerlendirmeye kadar kavram
+  kavram takip edilir.
+- **Genel bakış** sayfasında “Nereden başlamalıyım?” kartları.
+
+### Paylaşım
+- Bağlantı önizlemesi: `og:image` (1200 × 630), `og:url` ve `twitter:card` eklendi; bağlantı
+  LinkedIn ve benzeri sitelerde görselli bir kartla görünür.
+
 ## v1.0.0 (2026-11-30)
 
 İlk tam sürüm. RAG boru hattının bütün aşamaları artık uygulamada çalışır: yükleme, parçalama,

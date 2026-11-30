@@ -5,8 +5,8 @@
 **RAG sistemlerini parça parça açıp içine bakmayı sağlayan, Türkçe odaklı etkileşimli eğitim laboratuvarı.**
 
 [![CI](https://github.com/Cavitbatusoylu/mercek-rag-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Cavitbatusoylu/mercek-rag-lab/actions/workflows/ci.yml)
-![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-v1.0.0-0f766e)
-![Testler](https://img.shields.io/badge/testler-543%20ge%C3%A7iyor-2ea44f)
+![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-v1.1.0-0f766e)
+![Testler](https://img.shields.io/badge/testler-546%20ge%C3%A7iyor-2ea44f)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522.12-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-blue)](LICENSE)
@@ -68,7 +68,7 @@ kaçırıldığını ve cevabın hangi cümleye dayandığını **aşama aşama*
 | **Proje alanı** | `#/lab/workspace` | Kendi belgelerinle (TXT, Markdown, CSV, HTML, Word, PDF) küçük bir RAG projesi: girdi, her aşamanın ayrıntısı, kaynak numaralı cevap, istem önizlemesi, JSON/Markdown dışa aktarma |
 | **Boru hattı** | `#/lab/pipeline` | Bir soruyu yükleme → parçalama → getirim → sıralama → yanıt üretimi → değerlendirme boyunca izleme; skorlar, terim katkıları, yeniden sıralama, cevap, metrikler, hata teşhisi |
 | **Yan yana deney** | `#/lab/compare` | İki yapılandırmayı aynı soruda ve tüm sette karşılaştırma; iki tarafın cevabı; JSON ve Markdown dışa aktarma |
-| **Türkçe katmanı** | `#/lab/turkish` | Tokenizer doğurganlığı, I/İ tuzağı, ek kırpma ve aksan katlamanın getirime etkisi |
+| **Türkçe katmanı** | `#/lab/turkish` | Token/sözcük oranı, I/İ tuzağı, ek kırpma ve aksan katlamanın getirime etkisi |
 | **Dersler** | `#/learn/what-is-rag`, `#/learn/tokens` | Açıklama, çalışan örnek (getirim → istem → cevap), cevapları hesaplanan alıştırmalar, ilerleme takibi |
 | **Kavram haritası** | `#/learn/concept-map` | Klavyeyle gezilebilir, kavramları uygulamadaki yerlerine bağlayan harita |
 | **Tanıtım** | `#/` | Sayfa açılırken gerçekten çalışan canlı örnek ve altı aşamalık yolculuk |
@@ -240,7 +240,7 @@ bu yüzden statik barındırmada sunucu ayarı gerekmez. İlk yükte JavaScript 
 | `npm run dev` | Geliştirme sunucusu (http://localhost:5173) |
 | `npm run check` | Tip denetimi + testler + derleme |
 | `npm run typecheck` | TypeScript denetimi |
-| `npm test` | Vitest birim testleri (543 test) |
+| `npm test` | Vitest birim testleri (546 test) |
 | `npm run build` / `npm run preview` | Üretim derlemesi (`dist/`) ve yerel önizleme |
 | `npm run eval:sync` / `eval:check` | Değerlendirme setindeki karakter aralıklarını alıntılardan hesapla / denetle |
 | `npm run eval:report` / `eval:report:check` | `docs/evaluation.md` dosyasını koddan üret / denetle |

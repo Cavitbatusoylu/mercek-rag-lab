@@ -1,7 +1,8 @@
 # Mimari ve teknik ayrıntılar
 
 Bu belge, Mercek RAG Lab’in iç yapısını anlatır: çekirdek sözleşmeler, bileşenler, pipeline ve
-trace, hata teşhisi, laboratuvar, Türkçe katmanı, tasarım sistemi ve erişilebilirlik denetimi.
+trace, yanıt üretimi, hata teşhisi, laboratuvar, proje alanı, Türkçe katmanı, tasarım sistemi ve
+erişilebilirlik denetimi.
 Genel tanıtım ve kurulum için [README](../README.md), ölçülen sonuçlar için
 [evaluation.md](evaluation.md).
 
@@ -11,6 +12,8 @@ Genel tanıtım ve kurulum için [README](../README.md), ölçülen sonuçlar i�
 - [Çekirdek sözleşmeler](#çekirdek-sözleşmeler)
 - [Çekirdek bileşenler](#çekirdek-bileşenler)
 - [Pipeline ve trace](#pipeline-ve-trace)
+- [Getirim yöntemleri](#getirim-yöntemleri)
+- [Yanıt üretimi ve cevap denetimi](#yanıt-üretimi-ve-cevap-denetimi)
 - [Hata teşhisi](#hata-teşhisi)
 - [Laboratuvar](#laboratuvar)
 - [Proje alanı](#proje-alanı)
@@ -30,12 +33,16 @@ src/
     loaders/    düz metin, Markdown ve CSV yükleyicileri
     chunkers/   sabit boyut + örtüşme, yapısal parçalayıcı
     tokenizers/ kelime, karakter ve BPE tokenizer’ları, doğurganlık
-    retrievers/ BM25
+    retrievers/ BM25, TF-IDF, LSA (yoğun vektör), hibrit (RRF), doğrusal cebir yardımcıları
+    rerankers/  “yok” ve terim yakınlığı yeniden sıralayıcıları
+    generators/ alıntılayan yanıt üretici ve istem kurucu
     evaluators/ Recall@k, MRR, nDCG@k
-    pipeline/   yapılandırma, alaka değerlendirmesi, hata teşhisi, trace
+    pipeline/   yapılandırma, alaka değerlendirmesi, hata teşhisi, cevap denetimi, trace
   data/       örnek kaynaklar, değerlendirme seti, ayrıştırma ve doğrulama
   lab/        URL durumu, önbellek, karşılaştırma, dışa aktarma, Türkçe katmanı hesapları
     ui/         boru hattı, yan yana deney ve Türkçe katmanı sayfaları, aşama görünümleri
+  workspace/  proje alanı: belge doğrulama, HTML/Word/PDF içe aktarma, saklama, çalıştırma, dışa aktarma
+    ui/         girdi, aşamalar ve çıktılar sütunları
   learn/      ders ilerlemesi, kavram haritası verisi, hesaplanan alıştırma cevapları
     ui/         dersler ve kavram haritası
   design/     WCAG kontrast hesabı ve renk jetonu kataloğu
@@ -50,9 +57,8 @@ docs/         değerlendirme raporu, bu belge, ekran görüntüleri
 
 ## Çekirdek sözleşmeler
 
-`src/core/components.ts` yedi bileşen arayüzünü tanımlar: **Loader**, **Chunker**,
-**Tokenizer**, **Retriever**, **Reranker** (v0.1’de yalnızca arayüz), **Evaluator** ve
-**DiagnosisRule**. Her bileşen kimliğini, Türkçe adını ve açıklamasını, “Simülasyon” ya da
+`src/core/components.ts` sekiz bileşen arayüzünü tanımlar: **Loader**, **Chunker**,
+**Tokenizer**, **Retriever**, **Reranker**, **Generator**, **Evaluator** ve **DiagnosisRule**. Her bileşen kimliğini, Türkçe adını ve açıklamasını, “Simülasyon” ya da
 “Gerçek algoritma” etiketini ve ayarlarını (`params`) kendisi taşır. Bileşenler bir kayda
 (`Registry`) eklenir; varsayılan kayıtlar `createDefaultRegistries()` (`src/core/defaults.ts`)
 ile kurulur. Yeni bir bileşen eklemek, mevcut bileşenleri ya da arayüz kodunu değiştirmeyi
@@ -85,7 +91,18 @@ Ortak kurallar (`src/core/types.ts`):
 | Kelime / karakter tokenizer’ı        | Simülasyon       | Örnek korpustan sözlük kurar; sözlük dışı token’ları işaretler          |
 | BPE tokenizer’ı                      | Simülasyon       | Örnek korpus üzerinde tarayıcıda eğitilir; üretim tokenizer’ı değildir  |
 | BM25                                 | Gerçek algoritma | Sıfırdan yazıldı; Türkçe küçük harf, aksan katlama, ek kırpma seçenekli |
+| TF-IDF vektör (kosinüs)              | Gerçek algoritma | Yumuşatılmış idf, alt doğrusal tf; terim katkıları kosinüsü verir        |
+| LSA yoğun vektör                     | Gerçek algoritma | Rastgeleleştirilmiş SVD ile belgelerden öğrenilen embedding’ler         |
+| Hibrit (BM25 + LSA, RRF)             | Gerçek algoritma | Sıra birleştirme; skor 0–1’e normalleştirilir                            |
+| Yeniden sıralama: yok                | Gerçek algoritma | Getirim sırasını aynen geçirir (varsayılan)                             |
+| Yeniden sıralama: terim yakınlığı    | Simülasyon       | Cross-encoder yeniden sıralayıcıların küçük, açıklanabilir karşılığı    |
+| Alıntılayan yanıt üretici            | Simülasyon       | Dil modelinin yerine; cevabı yalnızca kaynak cümlelerinden kurar        |
 | Recall@k, MRR, nDCG@k                | Gerçek algoritma | Ayrı ayrı hesaplanır; tanımsızsa 0 değil “tanımsız”                      |
+
+Proje alanının içe aktarıcıları (`src/workspace/importers.ts`) HTML’i ve Word belgelerini
+kütüphanesiz Markdown’a çevirir (Word dosyası bir ZIP arşividir; `word/document.xml` tarayıcının
+`DecompressionStream` desteğiyle açılır). PDF metni Mozilla pdf.js ile çıkarılır; bu paket yalnızca
+bir PDF eklendiğinde yüklenir. Çevrilen metin Markdown yükleyicisiyle okunur.
 
 ### Bilinen sınırlılıklar
 
@@ -103,6 +120,16 @@ Ortak kurallar (`src/core/types.ts`):
   açıkken her satır parçasına yalnızca getirim için ekler.
 - Tokenizer doğurganlığı (kelime başına token) yalnızca sözcüklerin içindeki token’ları
   sayar; noktalama token’ları hesaba katılmaz.
+- LSA vektörleri yalnızca eklenen belgelerden öğrenilir. Küçük bir derlemde “anlamsal”
+  eşleşme sınırlıdır; boyut sayısı parça sayısına yaklaştıkça LSA, TF-IDF ile aynı sonucu verir
+  (tam rankta kosinüs benzerliği korunur; bunu bir test doğrular).
+- Hibrit getirimin skoru sıralara dayanır; en iyi aday neredeyse her soruda iki listede de
+  birincidir. Bu yüzden “yeterli bilgi yok” eşiği hibritte neredeyse hiç ayırt edici değildir.
+- Yanıt üretici çıkarımsaldır: cümleleri birleştirmez, yeniden yazmaz, sayı hesaplamaz. Kanıt
+  cümlesini bulur ama soruyu her zaman tam bir cümleyle cevaplamaz.
+- PDF’den yalnızca seçilebilir metin çıkarılır; taranmış sayfalarda metin tanıma (OCR) yapılmaz.
+  Çok sütunlu PDF’lerde satır sırası bozulabilir. HTML dönüştürücü küçük ve kurala dayalıdır;
+  tam bir ayrıştırıcı değildir.
 
 ## Pipeline ve trace
 
@@ -110,18 +137,21 @@ Ortak kurallar (`src/core/types.ts`):
 flowchart LR
   A[Yükleme] --> B[Parçalama]
   B --> C[Dizinleme]
-  C --> D[Getirim]
-  D --> E["Sıralama<br/>top-k · yeterli bilgi yok"]
-  E --> F[Değerlendirme]
-  F --> G[Hata teşhisi]
+  C --> D["Getirim<br/>BM25 · TF-IDF · LSA · hibrit"]
+  D --> R[Yeniden sıralama]
+  R --> E["Sıralama<br/>top-k · yeterli bilgi yok"]
+  E --> G["Yanıt üretimi<br/>alıntı + kaynak no"]
+  G --> F["Değerlendirme<br/>metrikler · teşhis · cevap denetimi"]
 ```
 
 Her aşamanın girdisi, çıktısı, kullanılan bileşen, parametreleri ve süresi bir trace nesnesinde
 tutulur (`src/core/pipeline/trace.ts`); laboratuvar arayüzü bu trace’i gösterir. Yükleme,
-parçalama ve dizinleme bir yapılandırma için bir kez yapılır (`prepareCorpus`); getirimden
-sonrası her soru için ayrı çalışır (`runQuery`, `runQuestion`, `evaluateAll`). Yapılandırma düz
-veridir (bileşen kimlikleri ve parametreler) ve bozuk ya da eksik girdi `resolveConfig` ile
-varsayılanlarla onarılır.
+parçalama ve dizinleme bir yapılandırma için bir kez yapılır (`prepareCorpus`); getirim, yeniden
+sıralama, sıralama ve yanıt üretimi her soru için ayrı çalışır (`runQuery`), değerlendirme
+sorularında ardından metrikler, teşhis ve cevap denetimi gelir (`runQuestion`, `evaluateAll`).
+Yapılandırma düz veridir (parçalayıcı, getirici, yeniden sıralayıcı ve üretici kimlikleri,
+parametreleri, k, eşik, kapsama) ve bozuk ya da eksik girdi `resolveConfig` ile varsayılanlarla
+onarılır.
 
 Tanımlar:
 
@@ -132,8 +162,10 @@ Tanımlar:
 - **Kesilmiş kanıt metrikleri düşürür:** Hiçbir parça bir kanıtı yeterince kapsamıyorsa, o
   kanıt “hiçbir sıralamada bulunamayacak bir ilgili öğe” olarak sayılır. Böylece parçalamanın
   böldüğü kanıt, sorunun sessizce “tanımsız” olmasına değil, metriklerin düşmesine yol açar.
-- **“Yeterli bilgi yok”:** En iyi adayın skoru eşiğin (varsayılan 3,0) altındaysa sistem hiç
-  parça sunmaz. Bu basit bir skor eşiğidir ve hatasız değildir: örnek veride, hem varsayılan
+- **“Yeterli bilgi yok”:** En iyi adayın skoru eşiğin altındaysa sistem hiç parça sunmaz. Eşik
+  getiricinin skor ölçeğine bağlıdır (`Retriever.scoreScale`): BM25 için 0–20 aralığında,
+  varsayılan 3,0; TF-IDF için 0–1, varsayılan 0,1; LSA ve hibrit için 0–1, varsayılan 0,5.
+  Getirici değiştiğinde eşik yeni getiricinin varsayılanına döner. Bu basit bir skor eşiğidir ve hatasız değildir: örnek veride, hem varsayılan
   ayarlarla hem yapısal parçalamayla, cevapsız soruların en yüksek skoru cevaplanabilir
   soruların en düşük skorundan büyüktür. Yani hiçbir eşik iki grubu tam ayıramaz (bunu
   `src/core/pipeline/pipeline.test.ts` doğrular). Laboratuvarın sıralama sekmesi en iyi skoru
@@ -149,6 +181,57 @@ Tanımlar:
   getirim çıktısındaki sorgu terimleridir. Dizinleme de getirim aşamasının parçası olarak
   kaydedilir ve dizin istatistiklerini (parça sayısı, ortalama terim sayısı, sözlük büyüklüğü)
   içerir.
+
+## Getirim yöntemleri
+
+Bütün getiriciler aynı sözcük analizini (Türkçe küçük harf, aksan katlama, ek kırpma) ayar
+olarak sunar; böylece yöntemler aynı terimler üzerinde karşılaştırılabilir.
+
+- **BM25** (`retrievers/bm25.ts`): Okapi BM25, Lucene’deki gibi negatif olmayan idf ile.
+- **TF-IDF** (`retrievers/tfidf.ts`): ağırlık `tf · idf`, idf = ln((1 + N) / (1 + df)) + 1;
+  isteğe bağlı alt doğrusal tf (1 + ln tf). Skor, L2-normalleştirilmiş vektörlerin kosinüsüdür
+  (0–1). Aday kümesi BM25’inkiyle aynıdır; yalnızca sıralama değişir. Her terimin katkısı
+  ayrı ayrı gösterilir ve toplamları skoru verir.
+- **LSA** (`retrievers/lsa.ts`): parça × terim TF-IDF matrisinin kesik tekil değer ayrışımı,
+  Halko–Martinsson–Tropp rastgeleleştirilmiş algoritmasıyla (Gauss çizimi, iki kuvvet
+  yinelemesi, küçük matrisin Jacobi öz ayrışımı; `retrievers/linalg.ts`). Parçanın embedding’i
+  satırının gizli r boyuta izdüşümüdür; sorgu aynı biçimde izdüşürülür ve kosinüs benzerliği
+  alınır. Her parçanın bir skoru olduğundan, benzerliği “aday eşiği”nin altında kalanlar aday
+  sayılmaz; böylece teşhisteki “getirilmemiş / sıralamada düşmüş” ayrımı korunur. Rastgele
+  çizim sabit tohumludur; aynı belgeler her zaman aynı vektörleri verir.
+- **Hibrit** (`retrievers/hybrid.ts`): BM25 ve LSA ayrı ayrı çalışır; sıralar Karşılıklı Sıra
+  Birleştirme ile birleşir: `Σ 1 / (k + sıra)`, olası en yüksek değere bölünerek 0–1 aralığına
+  getirilir. Her aday iki listedeki sırasını ve katkısını (`fusion`) taşır.
+- **Terim yakınlığı yeniden sıralayıcısı** (`rerankers/rerankers.ts`): parçada eşleşen sorgu
+  terimlerinin hepsini içeren en küçük sözcük penceresi bulunur; yakınlık = eşleşen terim sayısı
+  / pencere genişliği. Çarpan = 1 + ağırlık × yakınlık × kapsama. Her aday önceki skorunu, sırasını
+  ve çarpanın gerekçesini (`rerank`) taşır; sıralama, metrikler ve teşhis yeni sıraya bakar.
+
+## Yanıt üretimi ve cevap denetimi
+
+Üretici (`generators/extractive.ts`) bir dil modelinin yerini alır ama yeni cümle yazmaz:
+
+1. Sunulan her parça cümlelere bölünür (CSV parçalarında her satır “sütun: değer” çiftlerine
+   çevrilir); Markdown başlıkları atlanır. Her cümle kaynaktaki karakter aralığını bilir.
+2. Soru getiricinin analiziyle (ve isteğe bağlı ek kırpmayla) terimlere çevrilir; Türkçe soru
+   ve bağlaç sözcükleri (`text/stopwords.ts`) çıkarılır.
+3. Her terim cümleler arasında ne kadar nadir olduğuna göre ağırlıklanır:
+   `w(t) = ln(1 + (S + 1) / (sf(t) + 1))`. Bir cümlenin **desteği**, içerdiği terimlerin
+   ağırlıkları toplamının tüm terimlerin ağırlıkları toplamına oranıdır (0–1).
+4. Desteği eşiğin (varsayılan 0,4) üstündeki cümlelerden en iyisi ve en iyinin en az %60’ı kadar
+   destekli olanlar (en fazla 2) seçilir; örtüşen parçalardaki aynı cümle bir kez sayılır.
+   Cümleler kaynak sırasıyla, sunulan parçanın numarasıyla (`[1]`) yazılır.
+5. Hiçbir cümle eşiğe ulaşmazsa cevap “yeterli bilgi yok”tur (`reason: 'no-support'`);
+   sıralama hiç parça sunmadıysa da öyledir (`reason: 'no-context'`).
+
+Bir dil modeline verilecek istem (`generators/prompt.ts`) aynı parçalardan, aynı numaralarla
+kurulur; gösterilir ve kopyalanabilir ama hiçbir yere gönderilmez.
+
+**Cevap denetimi** (`checkAnswer`, `pipeline/pipeline.ts`): değerlendirme sorularında her kanıt
+aralığı için cevaptaki bir cümlenin onunla örtüşüp örtüşmediğine bakılır. Sonuç soru başına
+tektir: kanıta dayalı (her kanıt alıntılandı), kısmen kanıta dayalı, kanıt dışı, gereksiz
+“yeterli bilgi yok”; cevapsız sorularda doğru “yeterli bilgi yok” ya da uydurma riski (cevap
+verildi). Rapordaki “Yanıt üretimi” tablosu bu sonuçları sayar.
 
 ## Hata teşhisi
 
@@ -176,12 +259,13 @@ Türkçe bir açıklamayı taşır.
 tarayıcıda hesaplanır.
 
 - **Boru hattı** (`#/lab/pipeline`): değerlendirme setinden bir soru ya da serbest bir soru
-  seçilir; yükleme, parçalama, getirim, sıralama ve değerlendirme aşamaları sekme olarak
-  gezilir. Her sekme ölçülen süreyi ve çıktıyı gösterir; aşamayı bir bileşen çalıştırıyorsa
+  seçilir; yükleme, parçalama, getirim, sıralama (yeniden sıralama dahil), yanıt üretimi ve
+  değerlendirme aşamaları sekme olarak gezilir. Her sekme ölçülen süreyi ve çıktıyı gösterir; aşamayı bir bileşen çalıştırıyorsa
   onun etiketini de (Simülasyon / Gerçek algoritma). Sıralama kararı ve değerlendirme düzeni
   bileşen değil, boru hattının kendi mantığıdır ve öyle yazılır. Gösterilenler: belgeler,
-  parçalar ve kanıtla örtüşmeleri, sorgu terimleri, BM25 skorları ve terim katkıları, eşik ve
-  k kararı, metrikler ve teşhis. Serbest soruda doğru kanıt bilinmediği için metrik ve teşhis
+  parçalar ve kanıtla örtüşmeleri, sorgu terimleri, skorlar ve terim katkıları (hibritte iki
+  listedeki sıralar), yeniden sıralamanın önceki/yeni sırası ve çarpanı, eşik ve k kararı,
+  kaynak numaralı cevap ve cümlelerinin kaynağı, metrikler, teşhis ve cevap denetimi. Serbest soruda doğru kanıt bilinmediği için metrik ve teşhis
   hesaplanmaz; uydurma puan gösterilmez.
 - **Yan yana deney** (`#/lab/compare`): aynı soru iki yapılandırmayla (A ve B) çalıştırılır.
   Metrik farkları (B − A), kanıt başına teşhis değişimi ve iki tarafın sunduğu sonuçlar yan
@@ -197,7 +281,8 @@ tarayıcıda hesaplanır.
   (`ParamSpec`) ve `PIPELINE_PARAMS`’tan üretilir. Her değer `resolveConfig`’ten geçer.
 - **Paylaşım bağlantısı:** laboratuvarın bütün durumu (soru, aşama, A ve B yapılandırmalarının
   her değeri) adresteki hash sorgusunda tutulur; örneğin
-  `#/lab/pipeline?q=q14&stage=retrieval&ch=structural&ch.maxChars=1200&…&rt.stemming=1&k=5`.
+  `#/lab/pipeline?q=q14&stage=retrieval&ch=structural&ch.maxChars=1200&…&rt.stemming=1&rr=none&gen=extractive&…&k=5`.
+  Eşik, yalnızca getirici aynı kaldıkça temel yapılandırmadan devralınır.
   Sayfa açılınca eksik değerler tamamlanıp adrese yazılır, böylece kopyalanan bağlantı
   varsayılanlar ileride değişse bile aynı çalıştırmayı açar. Bozuk ya da elle değiştirilmiş
   değerler hata vermez, onarılır.
@@ -214,25 +299,29 @@ tarayıcıda hesaplanır.
 Uygulama kabuğu bu sayfada `fill` düzeninde açılır: üst çubuk kalır, gezinme bir çekmeceye taşınır
 ve sayfa kendi üç sütununu çizer (64 rem altında sekmeler).
 
-- **Girdi** (`ui/InputPanel.tsx`): dosya bırakma/seçme (.txt, .md, .markdown, .csv; dosya başına
-  1 MB, en fazla 20 belge, toplam 2 milyon karakter), metin yapıştırma, örnek projeyi yükleme,
+- **Girdi** (`ui/InputPanel.tsx`): dosya bırakma/seçme (.txt, .md, .markdown, .csv, .html, .htm,
+  .docx, .pdf; metin dosyası başına 1 MB, Word/PDF başına 15 MB, en fazla 20 belge, toplam
+  2 milyon karakter), metin ya da HTML kaynağı yapıştırma, örnek projeyi yükleme,
   belgeleri yeniden adlandırma ve kaldırma, soru ve son sorular, ayar formu (`ConfigForm`).
   Her belge `createDocument` ile doğrulanır ve kanonik metne çevrilir; neyin değiştiği (BOM,
   satır sonları, NFC) kaydedilir ve yükleme aşamasında gösterilir.
 - **Aşamalar** (`ui/StagesPanel.tsx`): yükleme, parçalama, dizinleme, sorgu analizi, getirim,
-  sıralama ve yanıt üretimi açılır kartlar hâlindedir. Yükleme, parçalama, getirim ve sıralama
-  laboratuvarın kendi görünümleridir (`LoadingView`, `ChunkingView`, `RetrievalView`,
-  `RankingView`); kaynak listesi parametre olarak verilir. Sorgu analizi her terim için geçtiği
-  parça sayısını ve idf’i verir (`queryTermStats`). Bu değer kesindir: sorgu terimini içeren her
-  parçanın BM25 skoru pozitiftir, dolayısıyla aday listesinde terim dökümüyle yer alır.
-- **Çıktılar** (`ui/OutputPanel.tsx`): karar, sunulan parçalar (eşleşen sözcükler getiricinin
-  `analyze` çıktısıyla işaretlenir), istem önizlemesi (Simülasyon, hiçbir yere gönderilmez),
-  JSON ve Markdown dışa aktarma. Doğru kanıt bilinmediği için metrik ve teşhis hesaplanmaz.
+  sıralama ve yanıt üretimi açılır kartlar hâlindedir. Yükleme, parçalama, getirim, sıralama ve
+  yanıt üretimi laboratuvarın kendi görünümleridir (`LoadingView`, `ChunkingView`,
+  `RetrievalView`, `RankingView`, `GenerationView`); kaynak listesi parametre olarak verilir.
+  Sorgu analizi her terim için geçtiği parça sayısını ve idf’i verir (`queryTermStats`); bu değer
+  parçalar getiricinin analiziyle yeniden okunarak sayılır, bu yüzden terim dökümü olmayan
+  getiricilerde (LSA, hibrit) de kesindir.
+- **Çıktılar** (`ui/OutputPanel.tsx`): karar, kaynak numaralı cevap (her cümle için “Kaynakta
+  göster”), sunulan parçalar (eşleşen sözcükler getiricinin `analyze` çıktısıyla işaretlenir;
+  hibritte liste sıraları, yeniden sıralamada çarpan), istem önizlemesi (Simülasyon, hiçbir yere
+  gönderilmez), JSON ve Markdown dışa aktarma (cevap ve kaynakları dahil). Doğru kanıt bilinmediği için metrik ve teşhis hesaplanmaz.
 - **Saklama** (`store.ts`): belgeler, soru, son sorular ve ayarlar `mercek:v1:workspace`
   anahtarında tutulur; okunurken her kayıt doğrulanır, bozuk olan atılır. Tarayıcı yazmaya izin
   vermezse arayüz projenin yenilemede kaybolacağını söyler.
-- Proje alanında “yeterli bilgi yok” eşiği 1,0’dan başlar (`WORKSPACE_MIN_SCORE`): az parçalı
-  bir sette idf, dolayısıyla skorlar düşüktür.
+- Proje alanında BM25 için “yeterli bilgi yok” eşiği 1,0’dan başlar (`WORKSPACE_MIN_SCORE`): az
+  parçalı bir sette idf, dolayısıyla skorlar düşüktür. 0–1 ölçekli getiricilere geçildiğinde
+  kendi varsayılanları kullanılır (`workspaceMinScore`).
 
 ## Türkçe katmanı, dersler ve kavram haritası
 
@@ -259,15 +348,17 @@ ve sayfa kendi üç sütununu çizer (64 rem altında sekmeler).
 
 **Dersler** (`#/learn/what-is-rag`, `#/learn/tokens`): açıklama, etkileşimli örnek, akılda
 kalacaklar ve çoktan seçmeli alıştırmalar. “RAG nedir?” dersinde getirme gerçekten çalışır;
-dil modeline gidecek istem gerçekten bulunan parçalardan kurulur ama hiçbir yere gönderilmez
-(Simülasyon); üretme adımı “v0.1’de yok” olarak gösterilir. Tokenizer dersindeki
+dil modeline gidecek istem gerçekten bulunan parçalardan kurulur ama hiçbir yere gönderilmez;
+üretme adımında alıntılayan üreticinin cevabı, elle yazılmış referans cevapla yan yana
+gösterilir (Simülasyon). Tokenizer dersindeki
 alıştırmaların doğru cevapları tokenizer’lar çalıştırılarak hesaplanır
 (`src/learn/tokenExercises.ts`). İlerleme `localStorage`’da `mercek:v1:progress` anahtarında
 tutulur.
 
 **Kavram haritası** (`#/learn/concept-map`): SVG; her kavram klavyeyle seçilebilir bir
 düğmedir. Seçilen kavramın bağlantıları ve adları vurgulanır, tanımı ve uygulamada nerede
-görüldüğü açılır. v0.1’de olmayan dil modeli kesik çizgiyle gösterilir. Harita verisi
+görüldüğü açılır. Yanıt üretici de haritada çalışan bir kavramdır; uygulamada bulunmayan bir
+kavram eklenirse kesik çizgiyle gösterilir. Harita verisi
 testlidir: her bağlantı var olan kavramları birleştirir, her sayfa bağlantısı açık bir sayfaya
 gider.
 
@@ -335,7 +426,9 @@ olduğunu denetler.
 
 ## Erişilebilirlik, performans ve hareket
 
-v0.1 denetimi (`npm run build && npm run preview` üzerinde, Chromium):
+v0.1.0 sürümünde yapılan denetim (`npm run build && npm run preview` üzerinde, Chromium). v1.0.0’da
+eklenen ekranlar aynı bileşenlerle ve aynı kurallarla yazıldı, ancak bu ölçümler yeniden
+çalıştırılmadı:
 
 - **axe-core** (WCAG 2.0/2.1 A ve AA ile en iyi uygulama kuralları): on rotanın tamamı, açık
   ve koyu temada, 1440 px ve 390 px genişlikte **ihlalsiz**. Hiçbir sayfada yatay kaydırma
@@ -347,7 +440,8 @@ v0.1 denetimi (`npm run build && npm run preview` üzerinde, Chromium):
 - Denetimde düzeltilenler: kaydırılabilir istem kutusu klavyeyle odaklanabilir oldu; logo
   bağlantısının erişilebilir adı görünen metinle başlıyor; tasarım sistemi sayfası ayrı pakete
   alındı; `robots.txt` eklendi.
-- İlk yükte JavaScript 113 KB’tır (gzip). Motion’un düzen ve jest özellikleri (`domMax`) ilk
+- İlk yükte JavaScript yaklaşık 115 KB’tır (gzip). PDF desteği (pdf.js) yalnızca bir PDF
+  eklendiğinde yüklenen ayrı pakettir. Motion’un düzen ve jest özellikleri (`domMax`) ilk
   çizimden sonra ayrı bir paket olarak yüklenir (`LazyMotion`); sayaç animasyonu Motion yerine
   küçük bir `requestAnimationFrame` döngüsüdür.
 - Tam klavye erişimi, görünür odak halkası, “Ana içeriğe geç” bağlantısı, sayfa değişiminde

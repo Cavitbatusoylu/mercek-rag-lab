@@ -360,6 +360,19 @@ Hareket dili:
   yavaşça kayan renk alanları ve kavram adlarının aktığı bir şerit vardır.
 - Uygulamada sayfa değişiminde içerik yumuşakça girer; menüdeki ve boru hattı aşamalarındaki
   seçili gösterge yeni öğeye kayar.
+- Ortak hareket parçaları `src/ui/motion/kit.tsx` içindedir: `Burst` (renkli parçacıklar),
+  `GrowBar` (büyüyen çubuk), `Collapse` (yükseklik animasyonuyla açılan alan), `Flash`
+  (değişen değerin bir an parlaması) ve ortak yay (`SPRING`).
+- Her sayfada başlık yükselerek gelir, bölümler kaydırınca belirir; düğmeler basınca hafifçe
+  küçülür. Tema değişince yeni tema seçilen düğmeden daire hâlinde yayılır (View Transitions
+  API; desteklemeyen tarayıcıda ve “hareketi azalt”ta doğrudan değişir).
+- Derslerde doğru cevap parçacık ve dönen onay işaretiyle, yanlış cevap sallanmayla karşılanır;
+  alıştırma ilerleme çubuğu dolar, ders tamamlanınca kutlama yapılır.
+- Laboratuvarda aşama değişince içerik sekmenin yönünden kayar; skor çubukları büyür; değişen
+  metrik ve özetler parlar; Türkçe katmanında token’lar yazarken sırayla belirir; kavram
+  haritasında seçilen kavram büyür, ayrıntısı ve bağlantı etiketleri belirerek gelir.
+- Proje alanında çalıştırma akışı aşamaları sırayla yakar (yalnızca sırayı gösterir; süreler
+  ölçülen sürelerdir), sonuçlar sırayla gelir ve eşleşen sözcükler tek tek boyanır.
 - İşletim sistemindeki “hareketi azalt” ayarı açıkken CSS animasyonları durur, Motion
   bileşenleri yer değiştirme animasyonu yapmaz, sayılar doğrudan son değerle gösterilir.
   Ekran okuyucular sayacın yalnızca son değerini duyar; kayan şerit süslemedir ve gizlidir

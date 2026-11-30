@@ -1,3 +1,4 @@
+import { m } from 'motion/react';
 import type { TokenizerModel } from '../../core/components';
 import { formatDecimal, formatInteger } from '../format';
 import { tokenizeWords } from '../turkish';
@@ -42,8 +43,14 @@ export function TokenChips({ model, text, label }: { model: TokenizerModel; text
       </dl>
       <p className="text-xs text-ink-muted">Yalnızca sözcüklerin içindeki token’lar sayılır; noktalama işaretleri sayılmaz ve gösterilmez.</p>
       <ul className="flex flex-wrap gap-x-3 gap-y-2" aria-label={`${label}: sözcüklerin token’ları`}>
-        {words.map((word) => (
-          <li key={word.start} className="flex">
+        {words.map((word, wordIndex) => (
+          <m.li
+            key={`${word.start}-${word.word}-${word.tokens.length}`}
+            className="flex"
+            initial={{ opacity: 0, y: 6, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 30, delay: Math.min(wordIndex, 20) * 0.015 }}
+          >
             <span className="sr-only">
               {word.word}: {word.tokens.length} token ({word.tokens.map((t) => t.text).join(', ')})
               {word.unknown > 0 ? `, ${word.unknown} tanesi sözlükte yok` : ''}.
@@ -67,7 +74,7 @@ export function TokenChips({ model, text, label }: { model: TokenizerModel; text
                 </span>
               ))}
             </span>
-          </li>
+          </m.li>
         ))}
       </ul>
     </div>

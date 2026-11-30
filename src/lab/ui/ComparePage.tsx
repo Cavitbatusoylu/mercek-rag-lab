@@ -9,6 +9,7 @@ import { DIAGNOSIS_COPY } from '../copy';
 import { describeConfig, summarizeConfig } from '../describe';
 import { downloadText } from '../download';
 import { buildComparisonExport, comparisonToJson, comparisonToMarkdown } from '../exportComparison';
+import { Flash } from '../../ui/motion/kit';
 import { formatDelta, formatInteger, formatMetric } from '../format';
 import { REGISTRIES } from '../runs';
 import { clearSourceMark } from '../sourceMark';
@@ -195,9 +196,9 @@ export function ComparePage() {
                 return (
                   <tr key={metric.evaluator.id} className={changed ? 'bg-accent-soft' : ''}>
                     <th scope="row" className={`${TD} text-left font-medium`}>{metric.evaluator.label}</th>
-                    <td className={`${TD} text-right tabular-nums`}>{formatMetric(metric.a)}</td>
-                    <td className={`${TD} text-right tabular-nums`}>{formatMetric(metric.b)}</td>
-                    <td className={`${TD} text-right tabular-nums ${changed ? 'font-semibold' : ''}`}>{formatDelta(metric.delta)}</td>
+                    <td className={`${TD} text-right tabular-nums`}><Flash value={formatMetric(metric.a)} /></td>
+                    <td className={`${TD} text-right tabular-nums`}><Flash value={formatMetric(metric.b)} /></td>
+                    <td className={`${TD} text-right tabular-nums ${changed ? 'font-semibold' : ''}`}><Flash value={formatDelta(metric.delta)} /></td>
                     <td className={TD}>{verdict(metric)}</td>
                   </tr>
                 );
@@ -262,9 +263,9 @@ export function ComparePage() {
               {report.metrics.map((metric) => (
                 <tr key={metric.evaluator.id}>
                   <th scope="row" className={`${TD} text-left font-medium`}>{metric.evaluator.label}</th>
-                  <td className={`${TD} text-right tabular-nums`}>{formatMetric(metric.a)}</td>
-                  <td className={`${TD} text-right tabular-nums`}>{formatMetric(metric.b)}</td>
-                  <td className={`${TD} text-right tabular-nums`}>{formatDelta(metric.delta)}</td>
+                  <td className={`${TD} text-right tabular-nums`}><Flash value={formatMetric(metric.a)} /></td>
+                  <td className={`${TD} text-right tabular-nums`}><Flash value={formatMetric(metric.b)} /></td>
+                  <td className={`${TD} text-right tabular-nums`}><Flash value={formatDelta(metric.delta)} /></td>
                   <td className={TD}>{verdict(metric)}</td>
                 </tr>
               ))}

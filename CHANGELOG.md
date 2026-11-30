@@ -23,6 +23,17 @@
   sayılar bir an parlar, dar ekranda sekme göstergesi kayar. Animasyon yalnızca aşamaların sırasını gösterir;
   ekrandaki süreler ölçülen sürelerdir. “Hareketi azalt” açıkken hareket yoktur.
 
+### Hareket (uygulamanın tamamı)
+- Sayfa başlıkları yükselerek gelir, bölümler kaydırınca belirir, düğmeler basınca hafifçe küçülür.
+- Tema değişince yeni tema seçilen düğmeden daire hâlinde yayılır; tema ikonları seçilince döner.
+- Dersler: doğru cevapta parçacık ve dönen onay işareti, yanlış cevapta sallanma; seçilen seçenek kayar;
+  alıştırma ilerleme çubuğu dolar; ders tamamlanınca kutlama; “RAG nedir?” örneği değişince sonuç yeniden gelir;
+  akılda kalacaklar sırayla belirir.
+- Laboratuvar: boru hattında aşama içeriği sekmenin yönünden kayar, skor çubukları büyür, değişen aşama
+  özetleri ve metrikler parlar; yan yana deneyde değişen sayılar parlar; Türkçe katmanında token’lar sırayla
+  belirir; kavram haritasında seçilen kavram büyür, ayrıntı ve bağlantı etiketleri belirerek gelir.
+- Ortak hareket parçaları `src/ui/motion/kit.tsx` içinde toplandı. “Hareketi azalt” açıkken hareket yoktur.
+
 ### Düzeltmeler
 - Derslerdeki “Cevabı kontrol et”, proje alanındaki “Belge olarak ekle” ve “Çalıştır” düğmeleri artık hiçbir
   zaman pasif durmaz: eksik bir şey varsa basıldığında ne yapılması gerektiğini söyler.

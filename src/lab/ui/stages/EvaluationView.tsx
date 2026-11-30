@@ -4,6 +4,7 @@ import { getSource } from '../../../data/sources';
 import { Button } from '../../../ui/Button';
 import { ImplementationBadge } from '../../../ui/ImplementationBadge';
 import { STAGE_LABEL } from '../../copy';
+import { Flash } from '../../../ui/motion/kit';
 import { formatInteger, formatMetric } from '../../format';
 import { REGISTRIES } from '../../runs';
 import { DiagnosisBadge, RevealEvidenceButton, StageHeader } from '../parts';
@@ -65,7 +66,7 @@ export function EvaluationView({ trace, questionTrace, onPickQuestion }: Evaluat
                   <ImplementationBadge kind={metric.evaluator.implementation} />
                 </div>
                 <p className={'text-2xl font-semibold tabular-nums ' + (metric.value === null ? 'text-ink-muted' : '')}>
-                  {formatMetric(metric.value)}
+                  <Flash value={formatMetric(metric.value)} />
                 </p>
                 <p className="text-xs text-ink-muted">{evaluator.description}</p>
               </li>

@@ -1,4 +1,6 @@
+import { m } from 'motion/react';
 import { describeChunk, formatScore, formatScorePair } from '../../../core/pipeline/format';
+import { EASE } from '../../../ui/motion/tokens';
 import { chunkGain } from '../../../core/pipeline/relevance';
 import type { QueryTrace, QuestionTrace } from '../../../core/pipeline/trace';
 import { RelevanceBadge, RevealChunkButton, StageHeader } from '../parts';
@@ -51,9 +53,13 @@ export function RankingView({ trace, questionTrace }: { trace: QueryTrace; quest
                 <li key={candidate.chunk.id} className="grid grid-cols-[2rem_1fr_3.5rem] items-center gap-2 text-sm sm:grid-cols-[2rem_1fr_3.5rem_5rem]">
                   <span className="text-right text-ink-muted tabular-nums">{candidate.rank}.</span>
                   <span className="relative h-5 rounded-xs bg-sunken" aria-hidden="true">
-                    <span
-                      className={'absolute inset-y-0 left-0 rounded-xs ' + (isShown ? 'bg-accent' : 'bg-line-strong opacity-60')}
+                    <m.span
+                      key={trace.query}
+                      className={'absolute inset-y-0 left-0 origin-left rounded-xs ' + (isShown ? 'bg-accent' : 'bg-line-strong opacity-60')}
                       style={{ width }}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: 0.6, ease: [...EASE.standard], delay: candidate.rank * 0.04 }}
                     />
                     <span className="absolute inset-y-[-3px] w-0.5 bg-ink" style={{ left: `${(minScore / scale) * 100}%` }} />
                   </span>

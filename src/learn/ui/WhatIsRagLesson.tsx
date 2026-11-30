@@ -54,7 +54,7 @@ function RagExample() {
         ))}
       </div>
 
-      <ol className="space-y-5">
+      <ol key={questionId} className="mk-panel-in space-y-5">
         <li className="space-y-2">
           <h3 className="flex flex-wrap items-center gap-2 font-semibold">
             1. Getirim

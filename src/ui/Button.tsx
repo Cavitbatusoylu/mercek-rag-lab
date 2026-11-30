@@ -5,7 +5,8 @@ export type ButtonSize = 'sm' | 'md';
 
 const BASE =
   'inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-md font-medium ' +
-  'transition-[background-color,color,box-shadow,transform] duration-(--mk-duration-fast) ease-(--mk-ease-standard) ' +
+  'transition-[background-color,color,box-shadow,transform,translate,scale] duration-(--mk-duration-fast) ease-(--mk-ease-standard) ' +
+  'enabled:active:scale-[0.97] ' +
   'disabled:cursor-not-allowed disabled:opacity-50';
 
 const VARIANTS: Record<ButtonVariant, string> = {

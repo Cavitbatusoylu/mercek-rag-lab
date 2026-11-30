@@ -240,6 +240,10 @@
     animation: mk-mark-in 0.5s var(--mk-ease-standard) both;
     animation-delay: calc(var(--mk-i, 0) * 60ms + 250ms);
   }
+  /* Fades in once when it appears (e.g. concept map edge labels). */
+  .mk-fade {
+    animation: mk-fade-in var(--mk-duration-slow) var(--mk-ease-standard);
+  }
   /* A tab panel that becomes visible (display: none → block) slides in. */
   .mk-panel-in {
     animation: mk-panel-in var(--mk-duration-slow) var(--mk-ease-standard);
@@ -443,6 +447,24 @@
 @keyframes mk-slide-out-right {
   to {
     transform: translateX(100%);
+  }
+}
+
+/* Theme switch: the new theme grows as a circle from the switcher. */
+.mk-theme-transition::view-transition-old(root),
+.mk-theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.mk-theme-transition::view-transition-new(root) {
+  animation: mk-theme-reveal 0.6s var(--mk-ease-standard);
+}
+@keyframes mk-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--mk-vt-x, 100%) var(--mk-vt-y, 0));
+  }
+  to {
+    clip-path: circle(150vmax at var(--mk-vt-x, 100%) var(--mk-vt-y, 0));
   }
 }
 

@@ -50,7 +50,7 @@ function EdgeLabel({ from, to, label }: { from: ConceptNode; to: ConceptNode; la
   const mid = { x: (start.x + end.x) / 2, y: horizontal ? from.y - NODE_H / 2 - 16 : (start.y + end.y) / 2 };
   const width = label.length * 7.6 + 14;
   return (
-    <g>
+    <g className="mk-fade">
       <rect x={mid.x - width / 2} y={mid.y - 12} width={width} height={24} rx={4} strokeWidth={1} className="fill-raised stroke-accent" />
       <text x={mid.x} y={mid.y + 5} textAnchor="middle" className="fill-ink text-[13px]">
         {label}
@@ -196,7 +196,8 @@ export function ConceptMapPage() {
                   onKeyDown={(event) => onKey(event, concept.id)}
                   onFocus={() => setFocused(concept.id)}
                   onBlur={() => setFocused((current) => (current === concept.id ? null : current))}
-                  className="cursor-pointer outline-none"
+                  className="cursor-pointer outline-none transition-transform duration-300 ease-(--mk-ease-standard)"
+                  style={{ transformBox: 'fill-box', transformOrigin: 'center', transform: isSelected ? 'scale(1.06)' : 'scale(1)' }}
                 >
                   {focused === concept.id && (
                     <rect
@@ -250,7 +251,9 @@ export function ConceptMapPage() {
           {node ? `${node.label} seçildi. Ayrıntısı haritanın altında.` : ''}
         </p>
         <aside aria-labelledby={node ? 'concept-details-title' : undefined} className="space-y-4 rounded-lg border border-line bg-surface p-5">
-          <Details node={node} onSelect={jumpTo} />
+          <div key={node?.id ?? 'none'} className="mk-panel-in">
+            <Details node={node} onSelect={jumpTo} />
+          </div>
           {node && (
             <button type="button" onClick={() => setSelected(null)} className="text-sm text-ink-muted underline underline-offset-2">
               Seçimi kaldır

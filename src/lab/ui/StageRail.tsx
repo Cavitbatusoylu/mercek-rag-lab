@@ -1,4 +1,5 @@
 import { m } from 'motion/react';
+import { Flash } from '../../ui/motion/kit';
 import { useRef, type KeyboardEvent } from 'react';
 import type { QueryTrace, QuestionTrace } from '../../core/pipeline/trace';
 import { DIAGNOSIS_COPY, STAGE_LABEL } from '../copy';
@@ -110,7 +111,7 @@ export function StageRail({ stage, onChange, trace, questionTrace }: StageRailPr
               {STAGE_LABEL[candidate]}
             </span>
             <span className="ml-auto text-xs text-ink-muted tabular-nums sm:ml-0">
-              {stageSummary(candidate, trace, questionTrace)}
+              <Flash value={stageSummary(candidate, trace, questionTrace)} />
             </span>
           </button>
         );

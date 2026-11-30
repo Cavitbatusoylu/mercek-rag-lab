@@ -1,6 +1,59 @@
 # Sürüm notları
 
-## Yayımlanmamış
+Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenini, sürüm numaraları
+[Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarını izler.
+
+## v1.0.0 (2026-11-30)
+
+İlk tam sürüm. RAG boru hattının bütün aşamaları artık uygulamada çalışır: yükleme, parçalama,
+getirim, yeniden sıralama, sıralama, yanıt üretimi ve değerlendirme. Uygulama hâlâ tamamen
+tarayıcıda çalışır; hesap, sunucu, analitik ve dış servis çağrısı yoktur, hiçbir model indirilmez.
+
+### Yanıt üretimi
+- Yeni **alıntılayan yanıt üretici** (_Simülasyon_): cevabı yalnızca sunulan parçalardaki cümlelerden
+  kurar, her cümleye kaynak numarası (`[1]`) ekler ve cümlenin kaynaktaki karakter aralığını bilir.
+  Cümleler, sorgu terimlerini (nadirliğe göre ağırlıklı) ne kadar desteklediklerine göre seçilir;
+  Türkçe soru ve bağlaç sözcükleri (“kaç”, “nedir”, “hangi”…) yok sayılır, isteğe bağlı ek kırpma
+  çekimli biçimleri eşleştirir. Hiçbir cümle yeterince desteklemiyorsa “yeterli bilgi yok” der.
+- Boru hattında yeni **Yanıt üretimi** aşaması: cevap, cümlelerin kaynağı (“Kaynakta göster”),
+  değerlendirme sorularında kanıtla karşılaştırma ve bir dil modeline gidecek istem.
+- Değerlendirmede cevap denetimi: kanıta dayalı, kısmen kanıta dayalı, kanıt dışı, gereksiz / doğru
+  “yeterli bilgi yok”, uydurma riski. `docs/evaluation.md` yeni “Yanıt üretimi” tablosunu içerir.
+- Proje alanında cevap kartı, dışa aktarmada (JSON ve Markdown) cevap ve kaynakları; yan yana
+  deneyde iki tarafın cevabı; “RAG nedir?” dersinde üçüncü adım (üretme) artık çalışır.
+
+### Getirim ve yeniden sıralama
+- **TF-IDF vektör araması** (kosinüs benzerliği, alt doğrusal tf seçeneği, terim katkıları).
+- **LSA yoğun vektör araması**: parça × terim matrisinin rastgeleleştirilmiş tekil değer ayrışımıyla
+  belgelerden öğrenilen embedding’ler; ortak sözcük olmadan da eşleşme bulabilir; sabit tohumla
+  her seferinde aynı sonuç.
+- **Hibrit arama**: BM25 ve LSA sıraları Karşılıklı Sıra Birleştirme (RRF) ile birleştirilir;
+  her adayın iki listedeki sırası gösterilir.
+- **Terim yakınlığı yeniden sıralayıcısı** (_Simülasyon_): sorgu terimleri birbirine yakın geçen
+  adayları öne alır; sıralama aşamasında önceki/yeni sıra ve çarpan tablosu.
+- “Yeterli bilgi yok” eşiği artık getiricinin skor ölçeğine uyar (BM25 0–20, diğerleri 0–1);
+  getirici değişince eşik o getiricinin varsayılanına döner, paylaşılan bağlantılarda taşınmaz.
+
+### Belge içe aktarma
+- Proje alanı **HTML (web sayfası)**, **Word (.docx)** ve **PDF** dosyalarını da kabul eder.
+  HTML ve Word kütüphanesiz dönüştürülür (başlıklar bölüm, listeler ve tablolar satır olur);
+  PDF metni Mozilla pdf.js ile, yalnızca PDF eklendiğinde yüklenen ayrı bir paketle çıkarılır ve
+  her sayfa “Sayfa n” bölümü olur. Word ve PDF için dosya sınırı 15 MB.
+- “Metin yaz” alanında yapıştırılan HTML kaynağı da metne çevrilebilir.
+
+### Tutarlılık
+- “v0.1’de yok” ifadeleri kaldırıldı; boru hattı panelindeki “kendi dosyanı yükleme yok” ve
+  “Türkçe katmanı hazırlanıyor” gibi artık doğru olmayan notlar düzeltildi.
+- Kavram haritasındaki “Dil modeli (yok)” düğümü çalışan “Yanıt üretici” kavramı oldu.
+- Tanıtım ve genel bakış sayfalarında altı aşamalı yolculuk ve “bilinçli tercihler” bölümü;
+  sürüm rozeti `APP_VERSION`’dan okunur.
+
+### Testler
+- Yeni testler: TF-IDF (elle hesaplanmış örnek), LSA (tam rankta kosinüsün korunması, ortak sözcük
+  olmadan eşleşme, belirlenimcilik), doğrusal cebir yardımcıları, RRF (elle hesaplanmış örnek),
+  yakınlık yeniden sıralayıcısı, yanıt üretici (cümle bölme, CSV satırları, durak sözcükler,
+  çekilme nedenleri, yinelenen cümle), cevap denetimi, aşama trace’leri, yapılandırma ölçekleri,
+  bağlantı kodlaması, HTML/Word/ZIP/PDF içe aktarma, proje alanı dışa aktarması.
 
 ### Proje alanı
 - Yeni `#/lab/workspace` sayfası: kendi belgelerinle (.txt, .md, .csv dosyası ya da yapıştırılan metin) küçük bir

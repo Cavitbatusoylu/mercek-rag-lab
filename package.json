@@ -1,7 +1,7 @@
 {
   "name": "mercek-rag-lab",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Türkçe odaklı, tamamen tarayıcıda çalışan etkileşimli RAG eğitim laboratuvarı.",
   "type": "module",
   "engines": {

@@ -1,0 +1,55 @@
+name: Hata bildirimi
+description: Beklendiği gibi çalışmayan bir şeyi bildir.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bildirdiğin için teşekkürler! Güvenlik açıklarını burada değil, SECURITY.md’deki yolla bildir.
+  - type: textarea
+    id: what
+    attributes:
+      label: Ne oldu?
+      description: Hatayı kısaca anlat.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Yeniden üretme adımları
+      description: Mümkünse laboratuvar bağlantısını da ekle; ayarlar adres çubuğunda saklanır.
+      placeholder: |
+        1. #/lab/pipeline sayfasını aç
+        2. Getiriciyi “Hibrit” yap
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ne bekliyordun?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Bölüm
+      options:
+        - Proje alanı
+        - Boru hattı
+        - Yan yana deney
+        - Türkçe katmanı
+        - Dersler / kavram haritası
+        - Tanıtım sayfası
+        - Diğer
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Tarayıcı ve cihaz
+      placeholder: ör. Firefox 140, macOS / Chrome, Android
+  - type: textarea
+    id: extra
+    attributes:
+      label: Ekran görüntüsü, konsol çıktısı veya örnek dosya

@@ -1,0 +1,29 @@
+name: Özellik önerisi
+description: Yeni bir özellik ya da iyileştirme öner.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Hangi sorunu çözüyor?
+      description: Bu öneri olmadan neyi anlamak ya da yapmak zor?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Önerin
+      description: Nasıl çalışmasını hayal ediyorsun? Hangi sayfada, hangi aşamada?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Düşündüğün alternatifler
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: İlkeler
+      options:
+        - label: Öneri tarayıcıda, sunucu ya da dış servis olmadan çalışabilir.
+        - label: Bu konuda üzerinde çalışmak isterim.
